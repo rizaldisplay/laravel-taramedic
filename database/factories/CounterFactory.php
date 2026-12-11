@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Masterdata\Loket\TipeLoket;
 use App\Models\Counter;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -17,7 +18,8 @@ class CounterFactory extends Factory
     {
         return [
             'code' => strtoupper(fake()->unique()->lexify('L?')),
-            'name' => 'Loket '.fake()->numberBetween(1, 9),
+            'name' => 'Loket Uji '.fake()->unique()->numberBetween(1, 999),
+            'tipe' => TipeLoket::Pendaftaran,
             'sort_order' => 0,
             'is_active' => true,
         ];

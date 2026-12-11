@@ -10,15 +10,12 @@ use App\Support\SdmkFiles;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 
-
 final class SaveSipAction
 {
-    public function __construct(private readonly RecomputeLicenseStatusAction $recompute)
-    {
-    }
+    public function __construct(private readonly RecomputeLicenseStatusAction $recompute) {}
 
     /**
-     * @param array<string, mixed> $attrs kolom worker_sips (sudah snake_case + nama wilayah)
+     * @param  array<string, mixed>  $attrs  kolom worker_sips (sudah snake_case + nama wilayah)
      */
     public function execute(HealthWorker $worker, array $attrs, ?UploadedFile $file, ?WorkerSip $sip, ?int $userId): WorkerSip
     {

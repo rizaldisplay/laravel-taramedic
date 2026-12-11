@@ -8,9 +8,7 @@ use App\Models\ServiceLocation;
 
 final class ChangeLokasiStatusAction
 {
-    public function __construct(private readonly EnsureStatusChangeAllowedAction $ensureStatus)
-    {
-    }
+    public function __construct(private readonly EnsureStatusChangeAllowedAction $ensureStatus) {}
 
     public function execute(ServiceLocation $lokasi, StatusLokasi $status, ?int $userId): ServiceLocation
     {

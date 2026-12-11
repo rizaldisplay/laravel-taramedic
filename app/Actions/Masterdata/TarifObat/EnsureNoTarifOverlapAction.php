@@ -42,7 +42,7 @@ final class EnsureNoTarifOverlapAction
 
             throw new TarifObatConflictException(
                 $field,
-                "Bertabrakan dengan tarif aktif Rp {$rp} (" . substr((string) $bentrok->berlaku_mulai, 0, 10) . " – {$akhir})",
+                "Bertabrakan dengan tarif aktif Rp {$rp} (".substr((string) $bentrok->berlaku_mulai, 0, 10)." – {$akhir})",
             );
         }
     }

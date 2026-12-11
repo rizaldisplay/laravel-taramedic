@@ -35,12 +35,13 @@ class LoketRequest extends FormRequest
             'tipe' => ['required', Rule::enum(TipeLoket::class)],
             'deskripsi' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(StatusLoket::class)],
+            'poliId' => ['nullable', 'integer', Rule::exists('polis', 'id')->where('is_active', true)],
         ];
     }
 
     public function attributes(): array
     {
-        return ['code' => 'Code', 'nama' => 'Nama', 'tipe' => 'Tipe', 'deskripsi' => 'Deskripsi', 'status' => 'Status'];
+        return ['code' => 'Code', 'nama' => 'Nama', 'tipe' => 'Tipe', 'deskripsi' => 'Deskripsi', 'status' => 'Status', 'poliId' => 'Unit / Poli'];
     }
 
     public function messages(): array
@@ -52,6 +53,7 @@ class LoketRequest extends FormRequest
             'min' => ':attribute minimal :min karakter.',
             'max' => ':attribute maksimal :max karakter.',
             'enum' => ':attribute tidak valid.',
+            'exists' => ':attribute tidak ditemukan atau tidak aktif.',
         ];
     }
 

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Gateway WhatsApp untuk OTP login (https://fonnte.com).
+    'fonnte' => [
+        'key' => env('FONNTE_TOKEN'),
+        'timeout' => (int) env('FONNTE_TIMEOUT', 10),
+    ],
+
 ];

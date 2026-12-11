@@ -37,8 +37,7 @@ final readonly class PatientData
         public ?string $hubunganKontakDarurat,
         public ?string $nomorHPKontakDarurat,
         public ?string $ticketId = null,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil $request->validated() */
     public static function fromArray(array $v): self

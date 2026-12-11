@@ -17,6 +17,10 @@ final class RecordTarifHistoryAction
     /** field frontend => [kolom, label] — urutan = urutan tampil. */
     private const FIELDS = [
         'tarif' => ['tarif', 'Tarif'],
+        'diskonPersen' => ['diskon_persen', 'Diskon (%)'],
+        'pajakPersen' => ['pajak_persen', 'Pajak (%)'],
+        'jenisPajak' => ['jenis_pajak', 'Jenis pajak'],
+        'perlakuanPajak' => ['perlakuan_pajak', 'Perlakuan pajak'],
         'penjamin' => ['penjamin', 'Penjamin'],
         'satuan' => ['satuan', 'Satuan'],
         'berlakuMulai' => ['berlaku_mulai', 'Berlaku mulai'],

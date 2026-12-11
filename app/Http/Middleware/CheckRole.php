@@ -11,7 +11,7 @@ class CheckRole
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      * @param  string  ...$roles
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
@@ -19,20 +19,20 @@ class CheckRole
         // 1. Cek apakah user sudah terautentikasi via JWT Guard
         $user = auth('api')->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
-                'status'  => false,
-                'message' => 'Unauthenticated. Silakan login terlebih dahulu.'
+                'status' => false,
+                'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
             ], 401);
         }
 
         // 2. Cek apakah role user saat ini ada dalam daftar role yang diizinkan
-        if (!in_array($user->role, $roles)) {
+        if (! $user->hasRole(...$roles)) {
             return response()->json([
-                'status'  => false,
+                'status' => false,
                 'message' => 'Forbidden. Anda tidak memiliki akses ke resource ini.',
                 'required_roles' => $roles,
-                'your_role'      => $user->role,
+                'your_role' => $user->role?->value,
             ], 403);
         }
 

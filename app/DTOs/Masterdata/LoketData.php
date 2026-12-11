@@ -13,8 +13,8 @@ final readonly class LoketData
         public TipeLoket $tipe,
         public ?string $deskripsi,
         public StatusLoket $status,
-    ) {
-    }
+        public ?int $poliId = null,
+    ) {}
 
     /** @param array<string, mixed> $v hasil validated() */
     public static function fromArray(array $v): self
@@ -25,6 +25,7 @@ final readonly class LoketData
             tipe: TipeLoket::from($v['tipe']),
             deskripsi: $v['deskripsi'] ?? null,
             status: StatusLoket::from($v['status'] ?? 'Aktif'),
+            poliId: isset($v['poliId']) ? (int) $v['poliId'] : null,
         );
     }
 }

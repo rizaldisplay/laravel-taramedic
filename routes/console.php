@@ -12,3 +12,8 @@ Schedule::command('queue:auto-no-show')
     ->everyMinute()
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('appointments:mark-noshow')
+    ->dailyAt('00:10')
+    ->withoutOverlapping()
+    ->onOneServer();

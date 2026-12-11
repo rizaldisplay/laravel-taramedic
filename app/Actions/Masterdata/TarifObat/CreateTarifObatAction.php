@@ -14,8 +14,7 @@ final class CreateTarifObatAction
     public function __construct(
         private readonly EnsureNoTarifOverlapAction $overlap,
         private readonly RecordTarifHistoryAction $history,
-    ) {
-    }
+    ) {}
 
     public function execute(TarifObatData $data, ?int $userId): DrugPrice
     {

@@ -12,12 +12,10 @@ use App\Exceptions\Queue\InvalidQueueTransitionException;
 use App\Models\Counter;
 use App\Models\QueueCall;
 use App\Models\QueueTicket;
-use App\Models\Antrean;
 use App\Models\User;
 use App\Services\AnnouncementService;
 use App\Support\LocksQueueTicket;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class RecallQueueTicket
 {
@@ -30,11 +28,8 @@ class RecallQueueTicket
     public function handle(
         QueueTicket $ticket,
         Counter $counter,
-        $loket,
         ?User $operator = null,
     ): CalledTicketData {
-
-        // Log::channel('stderr')->info('Data Loket: ' . $loket);
 
         if (! $counter->is_active) {
             throw new CounterNotAvailableException;
@@ -44,7 +39,7 @@ class RecallQueueTicket
             throw new CounterServiceMismatchException;
         }
 
-        [$lockedTicket, $call, $shouldBroadcast] = DB::transaction(function () use ($ticket, $counter, $loket, $operator): array {
+        [$lockedTicket, $call, $shouldBroadcast] = DB::transaction(function () use ($ticket, $counter, $operator): array {
             $locked = $this->lockTicket($ticket);
 
             if ($locked->status !== QueueTicketStatus::Called) {
@@ -83,7 +78,6 @@ class RecallQueueTicket
             $call = QueueCall::query()->create([
                 'queue_ticket_id' => $locked->id,
                 'counter_id' => $counter->id,
-                'antrean_id' => $loket,
                 'user_id' => $operator?->id,
                 'call_type' => QueueCallType::Recall,
                 'called_at' => $calledAt,
@@ -95,14 +89,12 @@ class RecallQueueTicket
         });
 
         $announcement = $this->announcementService->build($lockedTicket, $counter, $call);
-        $antrean = Antrean::find($loket);
 
         $result = new CalledTicketData(
             ticket: $lockedTicket,
             counter: $counter,
             call: $call,
             announcement: $announcement,
-            loket: $antrean,
         );
 
         if ($shouldBroadcast) {

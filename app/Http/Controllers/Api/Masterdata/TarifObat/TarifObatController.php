@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TarifObat\ChangeTarifStatusRequest;
 use App\Http\Requests\TarifObat\ListTarifObatRequest;
 use App\Http\Requests\TarifObat\TarifObatRequest;
-use App\Http\Resources\RiwayatTarifResource;
-use App\Http\Resources\TarifObatResource;
+use App\Http\Resources\TarifObat\RiwayatTarifResource;
+use App\Http\Resources\TarifObat\TarifObatResource;
 use App\Models\DrugPrice;
 use App\Services\TarifObat\TarifObatService;
 use Illuminate\Http\JsonResponse;
@@ -15,9 +15,7 @@ use Illuminate\Support\Facades\Gate;
 
 class TarifObatController extends Controller
 {
-    public function __construct(private readonly TarifObatService $service)
-    {
-    }
+    public function __construct(private readonly TarifObatService $service) {}
 
     /** GET /farmasi/tarif-obat?search=&penjamin=&status=&page=&perPage= -> { data, meta } */
     public function index(ListTarifObatRequest $request): JsonResponse

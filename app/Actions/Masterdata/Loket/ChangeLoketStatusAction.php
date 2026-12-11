@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ChangeLoketStatusAction
 {
-    public function __construct(private readonly EnsureRegistrationCounterRemainsAction $ensureRegistration)
-    {
-    }
+    public function __construct(private readonly EnsureRegistrationCounterRemainsAction $ensureRegistration) {}
 
     public function execute(Counter $loket, StatusLoket $status, ?int $userId): Counter
     {

@@ -2,7 +2,6 @@
 
 namespace App\DTOs\Queue;
 
-use App\Models\Antrean;
 use App\Models\Counter;
 use App\Models\QueueCall;
 use App\Models\QueueTicket;
@@ -14,7 +13,6 @@ readonly class CalledTicketData
         public Counter $counter,
         public QueueCall $call,
         public AnnouncementPayload $announcement,
-        public Antrean $loket,
     ) {}
 
     /**

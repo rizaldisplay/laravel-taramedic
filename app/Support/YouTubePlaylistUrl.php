@@ -32,6 +32,42 @@ class YouTubePlaylistUrl
         return str_contains($path, '/embed/videoseries');
     }
 
+    /**
+     * Ubah URL playlist YouTube apa pun (tautan playlist, tautan video dengan
+     * `list=`, atau URL embed) menjadi URL embed baku
+     * `https://www.youtube.com/embed/videoseries?list=ID`. Null bila bukan
+     * playlist YouTube yang sah. Hanya ID playlist yang dipertahankan, sehingga
+     * parameter lain dari pengguna tidak ikut masuk ke iframe layar TV.
+     */
+    public static function normalizePlaylist(?string $url): ?string
+    {
+        if (blank($url) || strlen($url) > 500) {
+            return null;
+        }
+
+        $parts = parse_url(trim($url));
+
+        if ($parts === false || ! isset($parts['host']) || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+            return null;
+        }
+
+        $host = strtolower($parts['host']);
+        $hosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com', 'youtu.be'];
+
+        if (! in_array($host, $hosts, true)) {
+            return null;
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+        $list = $query['list'] ?? null;
+
+        if (! is_string($list) || preg_match('/^[A-Za-z0-9_-]{10,64}$/', $list) !== 1) {
+            return null;
+        }
+
+        return 'https://www.youtube.com/embed/videoseries?list='.$list;
+    }
+
     public static function embedUrl(?string $url, bool $muted): ?string
     {
         if (blank($url)) {

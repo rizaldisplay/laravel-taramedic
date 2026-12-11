@@ -2,7 +2,6 @@
 
 namespace App\Actions\Masterdata\Sdmk;
 
-use App\Actions\Doctor\SyncDoctorsForWorkerAction;
 use App\Models\HealthWorker;
 use App\Support\LicenseStatus;
 

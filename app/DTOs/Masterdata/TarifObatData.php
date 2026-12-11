@@ -16,8 +16,7 @@ final readonly class TarifObatData
         public ?string $berlakuSampai,
         public ?string $sumber,
         public ?string $catatan,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil validated() */
     public static function fromArray(array $v): self

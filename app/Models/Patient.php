@@ -20,6 +20,7 @@ class Patient extends Model
         'is_active' => 'boolean',
         'satusehat_synced_at' => 'datetime',
         'nik_verified_at' => 'datetime',
+        'nonaktif_at' => 'datetime',
     ];
 
     // province_code ... village_code berisi kode Wilayah.id; *_name adalah snapshot namanya.
@@ -37,6 +38,11 @@ class Patient extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function deactivator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'nonaktif_by');
     }
 
     public function updater(): BelongsTo

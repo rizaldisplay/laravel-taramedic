@@ -40,17 +40,24 @@ class QueueSystemSeeder extends Seeder
     private function seedServices(): array
     {
         $definitions = [
+            // Antrean kiosk dibagi per penjamin (lihat KioskController::SERVICE_BY_PENJAMIN).
             [
                 'code' => 'A',
-                'name' => 'Pasien Baru',
-                'estimated_minutes' => 12,
+                'name' => 'Pasien BPJS',
+                'estimated_minutes' => 10,
                 'sort_order' => 1,
             ],
             [
                 'code' => 'B',
-                'name' => 'Pasien Lama',
-                'estimated_minutes' => 5,
+                'name' => 'Pasien Umum',
+                'estimated_minutes' => 8,
                 'sort_order' => 2,
+            ],
+            [
+                'code' => 'C',
+                'name' => 'Pasien Asuransi',
+                'estimated_minutes' => 10,
+                'sort_order' => 3,
             ],
         ];
 
@@ -166,9 +173,9 @@ class QueueSystemSeeder extends Seeder
      * Menghubungkan setiap counter dengan seluruh service
      * dan antrean yang tersedia.
      *
-     * @param array<string, Service> $services
-     * @param array<string, Counter> $counters
-     * @param array<string, Antrean> $antreans
+     * @param  array<string, Service>  $services
+     * @param  array<string, Counter>  $counters
+     * @param  array<string, Antrean>  $antreans
      */
     // private function assignServicesToCounters(
     //     array $services,
@@ -216,8 +223,7 @@ class QueueSystemSeeder extends Seeder
             'video_source' => 'url',
             'video_url' => '',
             'running_text_enabled' => true,
-            'running_text' =>
-                'Harap menunggu hingga nomor antrean Anda dipanggil.',
+            'running_text' => 'Harap menunggu hingga nomor antrean Anda dipanggil.',
         ]);
     }
 
@@ -229,8 +235,7 @@ class QueueSystemSeeder extends Seeder
         AnnouncementConfig::query()->firstOrCreate(
             [],
             [
-                'tts_template' =>
-                    config('queue_system.default_tts_template'),
+                'tts_template' => config('queue_system.default_tts_template'),
             ]
         );
     }
@@ -252,8 +257,7 @@ class QueueSystemSeeder extends Seeder
                 'key' => 'institution_tagline',
                 'group' => 'general',
                 'value' => [
-                    'value' =>
-                        'Pelayanan klinik yang mudah, cepat, dan tertib',
+                    'value' => 'Pelayanan klinik yang mudah, cepat, dan tertib',
                 ],
             ],
             [
@@ -274,8 +278,7 @@ class QueueSystemSeeder extends Seeder
                 'key' => 'kiosk_welcome_message',
                 'group' => 'kiosk',
                 'value' => [
-                    'value' =>
-                        'Selamat datang. Silakan pilih jenis pasien untuk mengambil nomor antrean.',
+                    'value' => 'Selamat datang. Silakan pilih jenis pasien untuk mengambil nomor antrean.',
                 ],
             ],
         ];

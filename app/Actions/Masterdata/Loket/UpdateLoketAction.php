@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class UpdateLoketAction
 {
-    public function __construct(private readonly EnsureRegistrationCounterRemainsAction $ensureRegistration)
-    {
-    }
+    public function __construct(private readonly EnsureRegistrationCounterRemainsAction $ensureRegistration) {}
 
     public function execute(Counter $loket, LoketData $data, ?int $userId): Counter
     {
@@ -24,6 +22,7 @@ final class UpdateLoketAction
                 'tipe' => $data->tipe,
                 'deskripsi' => $data->deskripsi,
                 'is_active' => $data->status->isActive(),
+                'poli_id' => $data->poliId,
             ]);
         });
 

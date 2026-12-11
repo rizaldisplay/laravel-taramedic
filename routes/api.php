@@ -1,30 +1,34 @@
 <?php
 
 use App\Events\QueueDisplayUpdated;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\Queue\KioskController;
-use App\Http\Controllers\Api\Queue\CounterController;
-use App\Http\Controllers\Api\Registrasi\PatientController;
-use App\Http\Controllers\Api\Registrasi\RegionController;
-use App\Http\Controllers\Api\Registrasi\RegistrationOptionsController;
-use App\Http\Controllers\Api\Registrasi\VisitController;
-
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\Display\QueueDisplayConfigController;
+use App\Http\Controllers\Api\Pelayanan\PoliRawatJalanController;
+use App\Http\Controllers\Api\Persetujuan\AlurPersetujuanController;
+use App\Http\Controllers\Api\Persetujuan\KotakPersetujuanController;
+use App\Http\Controllers\Api\Queue\CounterController;
+use App\Http\Controllers\Api\Queue\KioskController;
+use App\Http\Controllers\Api\Registrasi\AppointmentController;
+use App\Http\Controllers\Api\Registrasi\PatientController;
+use App\Http\Controllers\Api\Registrasi\ReferralController;
+use App\Http\Controllers\Api\Registrasi\RegionController;
+use App\Http\Controllers\Api\Registrasi\RegistrationMonitoringController;
+use App\Http\Controllers\Api\Registrasi\RegistrationOptionsController;
+use App\Http\Controllers\Api\Registrasi\VisitController;
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
-require __DIR__.'/unit-poli.php';
-require __DIR__.'/lokasi-pelayanan.php';
+// SDMK: rute berkas bertanda tangan tetap publik; sisanya dilindungi auth:api di dalam file.
 require __DIR__.'/sdmk.php';
-require __DIR__.'/loket-counter.php';
-require __DIR__.'/produk-obat.php';
-
 
 // Public Auth Routes
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
-    Route::post('/refresh', [AuthController::class, 'refresh']);
+    // Throttle per IP untuk menahan tebak password/OTP beruntun.
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
+    Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('throttle:30,1');
 
     // Protected Routes (Harus Login)
     Route::middleware('auth:api')->group(function () {
@@ -32,48 +36,43 @@ Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
     });
 
-    // Realtime Test
-    Route::post('/send-message', function (Request $request) {
-        QueueDisplayUpdated::dispatch($request->input('message', 'Halo dari Laravel 12!'));
-        return response()->json(['status' => 'Pesan terkirim']);
-    });
 });
 
 // Protected API Routes Berdasarkan Role
 Route::middleware(['auth:api'])->group(function () {
 
-    // Khusus Super Admin
-    Route::middleware('role:super_admin')->prefix('admin')->group(function () {
+    // Khusus Admin
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/dashboard-stats', function () {
             return response()->json(['message' => 'Akses khusus Super Admin']);
         });
         // CRUD User / Setting Klinik
     });
 
-    // Akses Dokter & Super Admin
-    Route::middleware('role:super_admin,dokter')->prefix('medis')->group(function () {
+    // Akses Dokter & Admin
+    Route::middleware('role:admin,dokter')->prefix('medis')->group(function () {
         Route::get('/rekam-medis', function () {
             return response()->json(['message' => 'Akses Rekam Medis Pasien']);
         });
         // Input Diagnosa, Resep Obat, dll
     });
 
-    // Akses Staff / Resepsionis / Admin
-   Route::middleware('role:super_admin,admin,staff')
-    ->prefix('pendaftaran')
-    ->group(function () {
+    // Akses Pendaftaran
+    Route::middleware('role:admin,perawat')
+        ->prefix('pendaftaran')
+        ->group(function () {
 
-        // Antrean
-        // Route::get('/antrean', [QueueController::class, 'index']);
+            // Antrean
+            // Route::get('/antrean', [QueueController::class, 'index']);
 
-        // Registrasi kunjungan
-        // Route::post('/registrasi', [RegistrationController::class, 'store']);
-        // Route::get('/registrasi/{registration}', [RegistrationController::class, 'show']);
+            // Registrasi kunjungan
+            // Route::post('/registrasi', [RegistrationController::class, 'store']);
+            // Route::get('/registrasi/{registration}', [RegistrationController::class, 'show']);
 
-        // Cetak kartu pasien
-        // Route::get('/pasien/{patient}/kartu', [PatientsController::class, 'show']);
+            // Cetak kartu pasien
+            // Route::get('/pasien/{patient}/kartu', [PatientsController::class, 'show']);
 
-    });
+        });
 
     // Device Management
     Route::prefix('devices')->group(function () {
@@ -81,9 +80,9 @@ Route::middleware(['auth:api'])->group(function () {
         Route::delete('/{id}', [DeviceController::class, 'revoke']);
     });
 
-    // Audit Logs (Khusus Super Admin)
-    Route::middleware('role:super_admin')->get('/audit-logs', function () {
-        $logs = \App\Models\AuditLog::with('user:id,name,username')
+    // Audit Logs (Khusus Admin)
+    Route::middleware('role:admin')->get('/audit-logs', function () {
+        $logs = AuditLog::with('user:id,name,username')
             ->latest()
             ->paginate(20);
 
@@ -92,88 +91,158 @@ Route::middleware(['auth:api'])->group(function () {
 
 });
 
+/* Konfigurasi layar TV: dibaca publik oleh layar, diubah oleh admin */
+Route::get('queue-display/config', [QueueDisplayConfigController::class, 'show'])->middleware('throttle:60,1');
+Route::get('queue-display/board', [QueueDisplayConfigController::class, 'board'])->middleware('throttle:120,1');
+// Jadwal praktik dokter hari ini untuk panel layar TV (tanpa data pasien; layar tidak login).
+Route::get('queue-display/doctor-schedule', [QueueDisplayConfigController::class, 'doctorSchedule'])->middleware('throttle:30,1');
 
 /* Digunakan Untuk Mendaftar Nomor Antrian Di Kiosk */
 Route::prefix('antrean')->group(function () {
     Route::post('/daftar', [KioskController::class, 'store']);
 });
 
-/* Digunakan Untuk Mendapatkan Data Antrian dan Mengubah Status Antrian */
-Route::prefix('counter/{counter}')->group(function () {
-    // Rute untuk mengambil data dashboard (API)
-    Route::get('/data', [CounterController::class, 'dashboard'])->name('counter.data');
-    
-    // Rute aksi antrean
-    Route::post('/call-next', [CounterController::class, 'callNext'])->name('counter.call-next');
-    Route::post('/call-next-skip', [CounterController::class, 'callNextSkip'])->name('counter.call-next-skip');
-    Route::post('/tickets/{ticket}/recall', [CounterController::class, 'recall'])->name('counter.recall');
-    Route::patch('/tickets/{ticket}/start-serving', [CounterController::class, 'startServing'])->name('counter.start-serving');
-    Route::patch('/tickets/{ticket}/defer', [CounterController::class, 'defer'])->name('counter.defer');
-    Route::patch('/tickets/{ticket}/complete', [CounterController::class, 'complete'])->name('counter.complete');
+// ---------------------------------------------------------------------------
+// API data klinik: wajib login (JWT). Kiosk (antrean/daftar) tetap publik.
+// ---------------------------------------------------------------------------
+Route::middleware('auth:api')->group(function () {
+    Route::get('queue-display/units', [QueueDisplayConfigController::class, 'units']);
+    Route::put('queue-display/config', [QueueDisplayConfigController::class, 'update'])->middleware('role:admin');
+
+    require __DIR__.'/unit-poli.php';
+    require __DIR__.'/lokasi-pelayanan.php';
+    require __DIR__.'/loket-counter.php';
+    require __DIR__.'/produk-obat.php';
+    require __DIR__.'/tarif-obat.php';
+    require __DIR__.'/master-radiologi.php';
+    require __DIR__.'/master-diagnosis.php';
+    require __DIR__.'/master-referensi-klinis.php';
+    require __DIR__.'/master-tindakan.php';
+    require __DIR__.'/master-layanan.php';
+    require __DIR__.'/master-laboratorium.php';
+    require __DIR__.'/master-farmasi.php';
+
+    /* Digunakan Untuk Mendapatkan Data Antrian dan Mengubah Status Antrian */
+    Route::prefix('counter/{counter}')->group(function () {
+        // Rute untuk mengambil data dashboard (API)
+        Route::get('/data', [CounterController::class, 'dashboard'])->name('counter.data');
+
+        // Rute aksi antrean
+        Route::post('/call-next', [CounterController::class, 'callNext'])->name('counter.call-next');
+        Route::post('/call-next-skip', [CounterController::class, 'callNextSkip'])->name('counter.call-next-skip');
+        Route::post('/tickets/{ticket}/recall', [CounterController::class, 'recall'])->name('counter.recall');
+        Route::patch('/tickets/{ticket}/start-serving', [CounterController::class, 'startServing'])->name('counter.start-serving');
+        Route::patch('/tickets/{ticket}/defer', [CounterController::class, 'defer'])->name('counter.defer');
+        Route::patch('/tickets/{ticket}/complete', [CounterController::class, 'complete'])->name('counter.complete');
+    });
+
+    // ---- Pasien ----
+    Route::get('patients', [PatientController::class, 'index'])
+        ->middleware('throttle:120,1');
+
+    // Throttle ketat: endpoint ini mengungkap apakah seseorang terdaftar sebagai pasien.
+    Route::get('patients/check-nik/{nik}', [PatientController::class, 'checkNik'])
+        ->where('nik', '[0-9]{16}')
+        ->middleware('throttle:30,1');
+
+    Route::post('patients', [PatientController::class, 'store']);
+    Route::get('patients/{patient}', [PatientController::class, 'show'])->whereNumber('patient');
+    Route::get('patients/{patient}/summary', [PatientController::class, 'summary'])->whereNumber('patient');
+    Route::put('patients/{patient}', [PatientController::class, 'update'])->whereNumber('patient');
+    Route::get('patients/{patient}/satusehat', [PatientController::class, 'satusehat'])->whereNumber('patient');
+    Route::patch('patients/{patient}/status', [PatientController::class, 'changeStatus'])->whereNumber('patient');
+
+    // ---- Pendaftaran kunjungan ----
+    Route::get('registration/options', RegistrationOptionsController::class);
+    Route::get('registration/monitoring', RegistrationMonitoringController::class)->middleware('throttle:120,1');
+    Route::post('visits', [VisitController::class, 'store']);
+
+    // ---- Pelayanan klinis: Poli Rawat Jalan (FHIR Encounter) ----
+    Route::prefix('poli-rawat-jalan')->group(function () {
+        Route::get('options', [PoliRawatJalanController::class, 'options']);
+        Route::get('/', [PoliRawatJalanController::class, 'index'])->middleware('throttle:120,1');
+        Route::post('call-next', [PoliRawatJalanController::class, 'callNext'])->middleware('throttle:60,1');
+        Route::post('{visit}/call', [PoliRawatJalanController::class, 'call'])->whereNumber('visit')->middleware('throttle:60,1');
+        Route::patch('{visit}/status', [PoliRawatJalanController::class, 'updateStatus'])->whereNumber('visit');
+    });
+
+    // ---- Pusat Persetujuan: Kotak Persetujuan (semua peran; detail hanya yang terlibat) ----
+    Route::prefix('approvals')->group(function () {
+        Route::get('/', [KotakPersetujuanController::class, 'index'])->middleware('throttle:120,1');
+        Route::get('{approval}', [KotakPersetujuanController::class, 'show'])->whereNumber('approval');
+        Route::post('{approval}/decide', [KotakPersetujuanController::class, 'decide'])->whereNumber('approval')->middleware('throttle:60,1');
+        Route::post('{approval}/cancel', [KotakPersetujuanController::class, 'cancel'])->whereNumber('approval')->middleware('throttle:30,1');
+        Route::post('{approval}/resubmit', [KotakPersetujuanController::class, 'resubmit'])->whereNumber('approval')->middleware('throttle:30,1');
+    });
+
+    // ---- Pusat Persetujuan: Alur Persetujuan (admin) ----
+    Route::prefix('approval-flows')->group(function () {
+        Route::get('options', [AlurPersetujuanController::class, 'options']);
+        Route::get('/', [AlurPersetujuanController::class, 'index']);
+        Route::post('/', [AlurPersetujuanController::class, 'store'])->middleware('throttle:30,1');
+        Route::put('{flow}', [AlurPersetujuanController::class, 'update'])->whereNumber('flow')->middleware('throttle:30,1');
+        Route::patch('{flow}/active', [AlurPersetujuanController::class, 'toggle'])->whereNumber('flow')->middleware('throttle:30,1');
+    });
+
+    // ---- Rujukan pasien (FHIR ServiceRequest) ----
+    Route::prefix('referrals')->group(function () {
+        Route::get('/', [ReferralController::class, 'index'])->middleware('throttle:120,1');
+        Route::get('options', [ReferralController::class, 'options']);
+        Route::post('/', [ReferralController::class, 'store'])->middleware('throttle:30,1');
+        Route::get('{referral}', [ReferralController::class, 'show'])->whereNumber('referral');
+        Route::patch('{referral}/status', [ReferralController::class, 'updateStatus'])->whereNumber('referral');
+    });
+
+    // ---- Penjadwalan kunjungan (FHIR Appointment) ----
+    Route::prefix('appointments')->group(function () {
+        Route::get('/', [AppointmentController::class, 'index'])->middleware('throttle:120,1');
+        Route::get('ringkasan', [AppointmentController::class, 'ringkasan']);
+        Route::get('options', [AppointmentController::class, 'options']);
+        Route::get('slots', [AppointmentController::class, 'slots'])->middleware('throttle:120,1');
+        Route::post('/', [AppointmentController::class, 'store'])->middleware('throttle:30,1');
+        Route::patch('{appointment}/cancel', [AppointmentController::class, 'cancel'])->whereNumber('appointment');
+    });
+
+    // ---- Wilayah (diteruskan dari Wilayah.id, di-cache) ----
+    // Format kode dibatasi agar input tidak bisa menyusup ke URL permintaan keluar.
+    Route::prefix('regions')->group(function () {
+        Route::get('provinces', [RegionController::class, 'provinces']);
+        Route::get('provinces/{province}/regencies', [RegionController::class, 'regencies'])
+            ->where('province', '[0-9]{2}');
+        Route::get('regencies/{regency}/districts', [RegionController::class, 'districts'])
+            ->where('regency', '[0-9]{2}\.[0-9]{2}');
+        Route::get('districts/{district}/villages', [RegionController::class, 'villages'])
+            ->where('district', '[0-9]{2}\.[0-9]{2}\.[0-9]{2}');
+    });
 });
 
-// ---- Pasien ----
-Route::get('patients', [PatientController::class, 'index']);
-    // ->middleware('throttle:120,1');
+/* Route uji realtime: hanya aktif di environment local. */
+if (app()->environment('local')) {
+    Route::post('/auth/send-message', function (Request $request) {
+        QueueDisplayUpdated::dispatch($request->input('message', 'Halo dari Laravel!'));
 
-// Throttle ketat: endpoint ini mengungkap apakah seseorang terdaftar sebagai pasien.
-Route::get('patients/check-nik/{nik}', [PatientController::class, 'checkNik'])
-    ->where('nik', '[0-9]{16}');
-    // ->middleware('throttle:30,1');
+        return response()->json(['status' => 'Pesan terkirim']);
+    });
 
-Route::post('patients', [PatientController::class, 'store']);
-Route::get('patients/{patient}', [PatientController::class, 'show'])->whereNumber('patient');
-Route::get('patients/{patient}/summary', [PatientController::class, 'summary'])->whereNumber('patient');
-Route::put('patients/{patient}', [PatientController::class, 'update'])->whereNumber('patient');
+    Route::post('/queue/call', function (Request $request) {
+        // Simulasi data antrean disesuaikan dengan interface AnnouncementPayload TS
+        $announcementData = [
+            'message' => 'Nomor antrean Anda B-042, silakan menuju Ruang 3',
+            'ticket_number' => 'B-050',
+            'service_name' => 'Poli Gigi',
+            'service_code' => 'PG',       // Opsional
+            'counter_name' => 'Ruang 2',
+            'counter_code' => 'R2',       // Opsional
+            'call_id' => 3,        // Opsional
+            'called_at' => now()->toIso8601String(), // Opsional (format ISO 8601)
+        ];
 
-// ---- Pendaftaran kunjungan ----
-Route::get('registration/options', RegistrationOptionsController::class);
-Route::post('visits', [VisitController::class, 'store']);
+        // Trigger event ke Reverb
+        QueueDisplayUpdated::dispatch($announcementData);
 
-// ---- Wilayah (diteruskan dari Wilayah.id, di-cache) ----
-// Format kode dibatasi agar input tidak bisa menyusup ke URL permintaan keluar.
-Route::prefix('regions')->group(function () {
-    Route::get('provinces', [RegionController::class, 'provinces']);
-    Route::get('provinces/{province}/regencies', [RegionController::class, 'regencies'])
-        ->where('province', '[0-9]{2}');
-    Route::get('regencies/{regency}/districts', [RegionController::class, 'districts'])
-        ->where('regency', '[0-9]{2}\.[0-9]{2}');
-    Route::get('districts/{district}/villages', [RegionController::class, 'villages'])
-        ->where('district', '[0-9]{2}\.[0-9]{2}\.[0-9]{2}');
-});
-
-// Data wilayah diteruskan dari Wilayah.id (di-cache). Format kode dibatasi
-// agar input tidak bisa menyusup ke URL permintaan keluar.
-Route::prefix('regions')->group(function () {
-    Route::get('provinces', [RegionController::class, 'provinces']);
-    Route::get('provinces/{province}/regencies', [RegionController::class, 'regencies'])
-        ->where('province', '[0-9]{2}');
-    Route::get('regencies/{regency}/districts', [RegionController::class, 'districts'])
-        ->where('regency', '[0-9]{2}\.[0-9]{2}');
-    Route::get('districts/{district}/villages', [RegionController::class, 'villages'])
-        ->where('district', '[0-9]{2}\.[0-9]{2}\.[0-9]{2}');
-});
-
-
-/* Ini Hanya Route Test Realtime */
-Route::post('/queue/call', function (Request $request) {
-    // Simulasi data antrean disesuaikan dengan interface AnnouncementPayload TS
-    $announcementData = [
-        'message'       => 'Nomor antrean Anda B-042, silakan menuju Ruang 3',
-        'ticket_number' => 'B-050',
-        'service_name'  => 'Poli Gigi',
-        'service_code'  => 'PG',       // Opsional
-        'counter_name'  => 'Ruang 2',
-        'counter_code'  => 'R2',       // Opsional
-        'call_id'       => 3,        // Opsional
-        'called_at'     => now()->toIso8601String(), // Opsional (format ISO 8601)
-    ];
-
-    // Trigger event ke Reverb
-    QueueDisplayUpdated::dispatch($announcementData);
-
-    return response()->json([
-        'status' => 'success',
-        'message' => 'Layar berhasil diupdate'
-    ]);
-});
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Layar berhasil diupdate',
+        ]);
+    });
+}

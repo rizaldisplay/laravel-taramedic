@@ -5,8 +5,8 @@ namespace App\DTOs\Display;
 readonly class DisplayCounterData
 {
     /**
-     * @param array<string, mixed>|null $antreanSaatIni
-     * @param array<int, array<string, mixed>> $daftarAntrean
+     * @param  array<string, mixed>|null  $antreanSaatIni
+     * @param  array<int, array<string, mixed>>  $daftarAntrean
      */
     public function __construct(
         public int $menunggu,

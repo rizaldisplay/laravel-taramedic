@@ -11,6 +11,7 @@ final class ListLoketAction
     public function execute(?string $search, ?string $status, ?string $tipe, int $page, int $perPage): LengthAwarePaginator
     {
         return Counter::query()
+            ->with('poli:id,name')
             ->when($search, fn (Builder $q) => $q->search($search))
             ->when($status, fn (Builder $q) => $q->where('is_active', $status === 'Aktif'))
             ->when($tipe, fn (Builder $q) => $q->where('tipe', $tipe))

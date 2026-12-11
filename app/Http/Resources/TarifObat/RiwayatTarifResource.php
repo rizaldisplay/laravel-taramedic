@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources;
+namespace App\Http\Resources\TarifObat;
 
 use App\Models\DrugPriceHistory;
 use Illuminate\Http\Request;

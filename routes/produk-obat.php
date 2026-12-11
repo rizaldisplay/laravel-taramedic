@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\Masterdata\Produkobat\ProdukObatController;
+use App\Http\Controllers\Api\Masterdata\ProdukObat\ProdukObatController;
 use Illuminate\Support\Facades\Route;
 
 // Gabungkan ke routes/api.php (require atau salin).

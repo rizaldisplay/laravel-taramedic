@@ -21,12 +21,20 @@ final class PatientService
         private readonly UpdatePatient $updatePatient,
         private readonly SearchPatients $searchPatients,
         private readonly RegionService $regions,
-    ) {
+    ) {}
+
+    /**
+     * @param  array{status?: ?string, jenisKelamin?: ?string, satusehat?: ?string, usia?: ?string, urut?: ?string}  $filters
+     */
+    public function search(string $term, int $page, int $perPage, array $filters = []): LengthAwarePaginator
+    {
+        return $this->searchPatients->execute($term, $page, $perPage, $filters);
     }
 
-    public function search(string $term, int $page, int $perPage): LengthAwarePaginator
+    /** @return array{total: int, aktif: int, tidakAktif: int, belumBerkunjung: int, baruBulanIni: int, terhubungSatuSehat: int} */
+    public function summaryCounts(): array
     {
-        return $this->searchPatients->execute($term, $page, $perPage);
+        return $this->searchPatients->summary();
     }
 
     public function findByNik(string $nik, ?int $exceptId = null): ?Patient

@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class CreateHealthWorkerAction
 {
-    public function __construct(private readonly GenerateSdmkCodeAction $generateCode)
-    {
-    }
+    public function __construct(private readonly GenerateSdmkCodeAction $generateCode) {}
 
     /** @param array<string, string> $regionNames */
     public function execute(HealthWorkerData $data, array $regionNames, ?int $userId): HealthWorker
@@ -29,4 +27,3 @@ final class CreateHealthWorkerAction
         return $worker;
     }
 }
-

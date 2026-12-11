@@ -13,8 +13,7 @@ final class UpdateLokasiAction
     public function __construct(
         private readonly ResolveFacilityAction $resolveFacility,
         private readonly EnsureStatusChangeAllowedAction $ensureStatus,
-    ) {
-    }
+    ) {}
 
     public function execute(ServiceLocation $lokasi, LokasiData $data, ?int $userId): ServiceLocation
     {

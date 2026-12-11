@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Actions\Registrasi\Visit\CreateVisit;
 use App\DTOs\Registrasi\VisitData;
+use App\Enums\Masterdata\Loket\TipeLoket;
 use App\Enums\Patient\CaraMasuk;
 use App\Enums\Patient\JenisLayanan;
 use App\Enums\Patient\JenisPembayaran;
 use App\Enums\Patient\Penjamin;
 use App\Enums\Patient\Prioritas;
 use App\Exceptions\DuplicateVisitException;
+use App\Models\Counter;
 use App\Models\Doctor;
 use App\Models\Poli;
 use App\Models\ServiceLocation;
@@ -17,12 +19,9 @@ use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-// MENGGANTIKAN app/Services/VisitService.php: dokter berasal dari SDMK (Doctor::available()), poli hanya yang untuk antrean.
 final class VisitService
 {
-    public function __construct(private readonly CreateVisit $createVisit)
-    {
-    }
+    public function __construct(private readonly CreateVisit $createVisit) {}
 
     /** Semua opsi dropdown pendaftaran kunjungan (kunci camelCase sesuai frontend; bentuk tidak berubah). */
     public function options(?User $user): array
@@ -39,10 +38,14 @@ final class VisitService
             'penjamin' => Penjamin::values(),
             'jenisPembayaran' => JenisPembayaran::values(),
             'prioritas' => Prioritas::values(),
-            'loket' => collect(config('registration.counters'))
-                ->map(fn (string $nama, int $id) => ['id' => $id, 'nama' => $nama])->values()->all(),
-            'lokasi' => ServiceLocation::query()->where('is_active', true)->orderBy('name')->get()
-                ->map(fn (ServiceLocation $l) => ['id' => $l->id, 'nama' => $l->name])->all(),
+            // Sama dengan aturan validasi StoreVisitRequest: master Loket aktif bertipe Ruang Pendaftaran
+            // (id = counter yang dipakai kontroler antrean, sehingga loket terisi otomatis dari antrean).
+            'loket' => Counter::query()->active()->where('tipe', TipeLoket::Pendaftaran->value)->ordered()->get()
+                ->map(fn (Counter $c) => ['id' => $c->id, 'nama' => $c->name])->all(),
+            // Gedung/Lantai bukan tempat pelayanan (ditolak validasi). poliId: frontend menyaring per poli.
+            'lokasi' => ServiceLocation::query()->where('is_active', true)->whereNotIn('tipe', ['Gedung', 'Lantai'])
+                ->orderBy('name')->get()
+                ->map(fn (ServiceLocation $l) => ['id' => $l->id, 'nama' => $l->name, 'poliId' => $l->poli_id])->all(),
             'petugas' => ['id' => $user?->id, 'nama' => $user?->name ?? '-'],
         ];
     }

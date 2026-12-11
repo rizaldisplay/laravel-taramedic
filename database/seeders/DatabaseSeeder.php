@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        
+
         if (app()->environment(['local', 'testing'])) {
             $this->call(QueueSystemSeeder::class);
             $this->call(AdminSeeder::class);
@@ -23,6 +23,10 @@ class DatabaseSeeder extends Seeder
             $this->call(SdmkDoctorSeeder::class);
             $this->call(LoketCounterSeeder::class);
             $this->call(ProdukObatSeeder::class);
+            $this->call(RadiologiMasterSeeder::class);
+            $this->call(ReferensiKlinisSeeder::class);
+            $this->call(LaboratoriumMasterSeeder::class);
+            $this->call(FarmasiMasterSeeder::class);
         }
     }
 }

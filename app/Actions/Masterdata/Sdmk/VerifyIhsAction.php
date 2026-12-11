@@ -23,24 +23,24 @@ final class VerifyIhsAction
         $cfg = config('satusehat');
 
         if (! $cfg['client_id'] || ! $cfg['client_secret'] || ! $cfg['organization_id']) {
-            throw new IntegrationNotConfiguredException();
+            throw new IntegrationNotConfiguredException;
         }
 
         try {
             $token = Http::asForm()->timeout($cfg['timeout'])
-                ->post($cfg['auth_url'] . '/accesstoken?grant_type=client_credentials', [
+                ->post($cfg['auth_url'].'/accesstoken?grant_type=client_credentials', [
                     'client_id' => $cfg['client_id'],
                     'client_secret' => $cfg['client_secret'],
                 ])->throw()->json('access_token');
 
             $bundle = Http::withToken((string) $token)->timeout($cfg['timeout'])
-                ->get($cfg['base_url'] . '/Practitioner', [
-                    'identifier' => 'https://fhir.kemkes.go.id/id/nik|' . $worker->nik,
+                ->get($cfg['base_url'].'/Practitioner', [
+                    'identifier' => 'https://fhir.kemkes.go.id/id/nik|'.$worker->nik,
                 ])->throw()->json();
         } catch (ConnectionException) {
             return $this->fail($worker, 'Tidak dapat terhubung ke SATUSEHAT', $userId, throw: new IntegrationNotConfiguredException('SATUSEHAT tidak dapat dihubungi. Coba lagi nanti.'));
         } catch (Throwable $e) {
-            return $this->fail($worker, 'SATUSEHAT menolak permintaan (HTTP ' . ($e->getCode() ?: 'error') . ')', $userId, throw: new IntegrationNotConfiguredException('Verifikasi IHS gagal. Periksa konfigurasi atau coba lagi nanti.'));
+            return $this->fail($worker, 'SATUSEHAT menolak permintaan (HTTP '.($e->getCode() ?: 'error').')', $userId, throw: new IntegrationNotConfiguredException('Verifikasi IHS gagal. Periksa konfigurasi atau coba lagi nanti.'));
         }
 
         $ihs = $bundle['entry'][0]['resource']['id'] ?? null;

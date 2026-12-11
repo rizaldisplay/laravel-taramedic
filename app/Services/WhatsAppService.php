@@ -13,14 +13,20 @@ class WhatsAppService
     public function sendOtp(string $targetPhone, string $otp): bool
     {
         $message = "Kode OTP Login Klinik Anda adalah: *{$otp}*.\n\n"
-            . "Jangan berikan kode ini kepada siapapun. "
-            . "Valid selama 5 menit.";
+            .'Jangan berikan kode ini kepada siapapun. '
+            .'Valid selama 5 menit.';
+
+        if (blank(config('services.fonnte.key'))) {
+            Log::error('WhatsApp OTP tidak dikirim: FONNTE_TOKEN belum diisi di .env');
+
+            return false;
+        }
 
         try {
-            $response = Http::withHeaders([
+            $response = Http::timeout(config('services.fonnte.timeout', 10))->withHeaders([
                 'Authorization' => config('services.fonnte.key'),
             ])->post('https://api.fonnte.com/send', [
-                'target'  => $targetPhone,
+                'target' => $targetPhone,
                 'message' => $message,
             ]);
 

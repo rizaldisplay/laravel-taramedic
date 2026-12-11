@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Masterdata\Loket\TipeLoket;
 use Database\Factories\CounterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,12 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Enums\Masterdata\Loket\TipeLoket;
 
 #[Fillable([
     'code',
     'name',
     'tipe',
+    'poli_id',
     'deskripsi',
     'sort_order',
     'is_active',
@@ -32,6 +33,7 @@ class Counter extends Model
         'code',
         'name',
         'tipe',
+        'poli_id',
         'deskripsi',
         'sort_order',
         'is_active',
@@ -43,9 +45,12 @@ class Counter extends Model
     protected $attributes = [
         'sort_order' => 0,
         'is_active' => true,
+        // Kolom tipe wajib; panel NAVA (Kelola Loket) membuat loket tanpa memilih tipe.
+        'tipe' => 'Ruang Pendaftaran',
     ];
 
     protected $guarded = ['id'];
+
     protected $casts = ['is_active' => 'boolean', 'tipe' => TipeLoket::class];
 
     /**
@@ -131,7 +136,7 @@ class Counter extends Model
 
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . addcslashes($term, '%_\\') . '%';
+        $like = '%'.addcslashes($term, '%_\\').'%';
 
         return $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('kode', 'like', $like));
     }
@@ -140,5 +145,15 @@ class Counter extends Model
     public function scopeForRegistration(Builder $query): Builder
     {
         return $query->where('is_active', true)->where('tipe', TipeLoket::Pendaftaran->value);
+    }
+
+    /**
+     * Unit/poli pemilik loket (untuk layar monitor per unit).
+     *
+     * @return BelongsTo<Poli, $this>
+     */
+    public function poli(): BelongsTo
+    {
+        return $this->belongsTo(Poli::class);
     }
 }

@@ -35,6 +35,9 @@ return [
 
     'default_tts_template' => 'Nomor antrian {ticket_number}, silakan menuju loket {counter_name}.',
 
+    // Panggilan pasien ke ruang poli rawat jalan ({room_name} = ruang/lokasi pelayanan).
+    'poli_tts_template' => 'Nomor antrian {ticket_number}, silakan menuju {room_name}.',
+
     /*
     |--------------------------------------------------------------------------
     | Display Board

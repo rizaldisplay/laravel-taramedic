@@ -115,7 +115,7 @@
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-sm font-bold text-brand-800 dark:bg-white/10 dark:text-white">{{ $initials }}</span>
             <div class="min-w-0 flex-1" :class="sidebarCollapsed ? 'xl:hidden' : ''">
                 <p class="truncate text-sm font-semibold text-ink-950 dark:text-white">{{ $user?->name }}</p>
-                <p class="text-[11px] font-semibold capitalize text-brand-700 dark:text-brand-300">{{ $user?->role->value }}</p>
+                <p class="text-[11px] font-semibold capitalize text-brand-700 dark:text-brand-300">{{ $user?->role?->label() }}</p>
             </div>
         </div>
 

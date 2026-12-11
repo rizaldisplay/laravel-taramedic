@@ -32,7 +32,7 @@ class Poli extends Model
     /** Pencarian kode atau nama. */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . addcslashes($term, '%_\\') . '%';
+        $like = '%'.addcslashes($term, '%_\\').'%';
 
         return $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('kode', 'like', $like));
     }

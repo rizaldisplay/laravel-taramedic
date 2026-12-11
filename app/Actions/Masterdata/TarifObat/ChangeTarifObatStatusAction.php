@@ -13,8 +13,7 @@ final class ChangeTarifObatStatusAction
     public function __construct(
         private readonly EnsureNoTarifOverlapAction $overlap,
         private readonly RecordTarifHistoryAction $history,
-    ) {
-    }
+    ) {}
 
     public function execute(DrugPrice $tarif, StatusTarif $status, ?int $userId): DrugPrice
     {

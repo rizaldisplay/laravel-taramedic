@@ -13,6 +13,8 @@ readonly class AnnouncementPayload
         public string $counterCode,
         public int $callId,
         public string $calledAt,
+        /** Unit layar monitor pemilik loket, mis. "poli-3"; null = tanpa unit. */
+        public ?string $unitId = null,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ readonly class AnnouncementPayload
             'counter_code' => $this->counterCode,
             'call_id' => $this->callId,
             'called_at' => $this->calledAt,
+            'unit_id' => $this->unitId,
         ];
     }
 }

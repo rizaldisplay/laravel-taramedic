@@ -11,8 +11,10 @@ use App\Enums\Masterdata\Loket\StatusLoket;
 use App\Enums\Masterdata\Loket\TipeLoket;
 use App\Exceptions\LoketConflictException;
 use App\Models\Counter;
+use App\Models\Poli;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 
 final class LoketCounterService
 {
@@ -21,8 +23,7 @@ final class LoketCounterService
         private readonly CreateLoketAction $createAction,
         private readonly UpdateLoketAction $updateAction,
         private readonly ChangeLoketStatusAction $statusAction,
-    ) {
-    }
+    ) {}
 
     public function list(?string $search, ?string $status, ?string $tipe, int $page, int $perPage): LengthAwarePaginator
     {
@@ -35,11 +36,14 @@ final class LoketCounterService
         return $this->listAction->summary();
     }
 
-    /** @return array{tipe: \Illuminate\Support\Collection<int, array{value: string, label: string}>} */
+    /** @return array{tipe: Collection<int, array{value: string, label: string}>, poli: Collection<int, array{value: int, label: string}>} */
     public function options(): array
     {
         return [
             'tipe' => collect(TipeLoket::values())->map(fn (string $v) => ['value' => $v, 'label' => $v])->values(),
+            // Unit/poli pemilik loket: menentukan layar monitor mana yang menampilkan panggilannya.
+            'poli' => Poli::query()->where('is_active', true)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Poli $p) => ['value' => $p->id, 'label' => $p->name])->values(),
         ];
     }
 

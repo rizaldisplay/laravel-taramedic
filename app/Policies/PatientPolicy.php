@@ -2,31 +2,36 @@
 
 namespace App\Policies;
 
+use App\Enums\UserRole;
 use App\Models\Patient;
 use App\Models\User;
 
+/**
+ * Data pasien = data kesehatan (PHI). Akses sesuai peran klinik:
+ * - lihat  : admin, dokter, perawat (pendaftaran & pemeriksaan)
+ * - tambah/ubah identitas: admin, perawat (petugas pendaftaran)
+ * Farmasi tidak membuka master pasien; data yang dibutuhkan untuk resep
+ * disediakan lewat endpoint resep sendiri.
+ */
 class PatientPolicy
 {
-    // TODO: batasi per peran (mis. hanya petugas pendaftaran) sesuai
-    // sistem otorisasi Anda, misalnya $user->hasRole('petugas-pendaftaran').
-
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
     }
 
     public function view(User $user, Patient $patient): bool
     {
-        return true;
+        return $this->viewAny($user);
     }
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasRole(UserRole::Admin, UserRole::Perawat);
     }
 
     public function update(User $user, Patient $patient): bool
     {
-        return true;
+        return $this->create($user);
     }
 }

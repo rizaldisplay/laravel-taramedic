@@ -30,8 +30,7 @@ final readonly class HealthWorkerData
         public string $namaKontakDarurat,
         public string $hubunganKontakDarurat,
         public string $nomorHPKontakDarurat,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v */
     public static function fromArray(array $v): self

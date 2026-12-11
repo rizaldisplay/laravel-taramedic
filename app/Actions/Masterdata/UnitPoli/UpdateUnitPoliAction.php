@@ -8,9 +8,7 @@ use App\Models\Poli;
 
 final class UpdateUnitPoliAction
 {
-    public function __construct(private readonly EnsureCanDeactivateAction $ensureCanDeactivate)
-    {
-    }
+    public function __construct(private readonly EnsureCanDeactivateAction $ensureCanDeactivate) {}
 
     public function execute(Poli $poli, UnitPoliData $data, ?int $userId): Poli
     {

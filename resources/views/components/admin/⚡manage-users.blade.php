@@ -15,7 +15,7 @@ new #[Layout('layouts.app')] class extends Component
 
     public string $email = '';
 
-    public string $role = 'operator';
+    public string $role = 'perawat';
 
     public string $password = '';
 
@@ -135,7 +135,7 @@ new #[Layout('layouts.app')] class extends Component
     {
         $this->editingId = null;
         $this->reset(['name', 'email', 'password', 'password_confirmation']);
-        $this->role = UserRole::Operator->value;
+        $this->role = UserRole::Perawat->value;
     }
 
     public function with(): array
@@ -152,7 +152,10 @@ new #[Layout('layouts.app')] class extends Component
                 ->get(),
             'roles' => UserRole::cases(),
             'userCount' => User::query()->count(),
-            'operatorCount' => User::query()->where('role', UserRole::Operator)->count(),
+            'operatorCount' => User::query()->whereIn('role', array_map(
+                fn (UserRole $role) => $role->value,
+                array_filter(UserRole::cases(), fn (UserRole $role) => $role->canAccessOperator() && ! $role->canAccessAdmin()),
+            ))->count(),
         ];
     }
 };
@@ -219,9 +222,9 @@ new #[Layout('layouts.app')] class extends Component
                             <td>
                                 <span @class([
                                     'admin-badge-active' => $user->role === \App\Enums\UserRole::Admin,
-                                    'admin-badge-inactive' => $user->role === \App\Enums\UserRole::Operator,
+                                    'admin-badge-inactive' => $user->role !== \App\Enums\UserRole::Admin,
                                 ])>
-                                    {{ ucfirst($user->role->value) }}
+                                    {{ $user->role->label() }}
                                 </span>
                             </td>
                             <td>
@@ -270,7 +273,7 @@ new #[Layout('layouts.app')] class extends Component
                     <label for="user-role" class="admin-form-label">Peran pengguna</label>
                     <select id="user-role" wire:model="role" class="admin-form-input">
                         @foreach ($roles as $item)
-                            <option wire:key="role-{{ $item->value }}" value="{{ $item->value }}">{{ ucfirst($item->value) }}</option>
+                            <option wire:key="role-{{ $item->value }}" value="{{ $item->value }}">{{ $item->label() }}</option>
                         @endforeach
                     </select>
                     <p class="admin-form-hint">Pilih Administrator hanya untuk petugas yang boleh mengubah konfigurasi.</p>

@@ -15,8 +15,7 @@ final readonly class UnitPoliData
         public ?string $deskripsi,
         public bool $untukAntrean,
         public StatusUnit $status,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil validated() */
     public static function fromArray(array $v): self

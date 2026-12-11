@@ -11,7 +11,7 @@ final class UpdatePatient
     /**
      * Nomor RM, nomor IHS, dan status SATUSEHAT tidak pernah diubah dari sini.
      *
-     * @param array<string, string> $regionNames
+     * @param  array<string, string>  $regionNames
      */
     public function execute(Patient $patient, PatientData $data, array $regionNames, ?int $updatedBy = null): Patient
     {

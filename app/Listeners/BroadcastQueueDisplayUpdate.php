@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\QueueDisplayUpdated;
 use App\Events\QueueTicketCalled;
+use App\Events\VisitCalled;
 use App\Services\QueueStatisticsService;
 
 class BroadcastQueueDisplayUpdate
@@ -23,7 +24,7 @@ class BroadcastQueueDisplayUpdate
         try {
             $announcement = null;
 
-            if ($event instanceof QueueTicketCalled) {
+            if ($event instanceof QueueTicketCalled || $event instanceof VisitCalled) {
                 $announcement = $event->announcement->toArray();
             }
 

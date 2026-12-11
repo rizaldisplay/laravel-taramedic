@@ -9,9 +9,7 @@ use App\Models\ServiceLocation;
 
 final class CreateLokasiAction
 {
-    public function __construct(private readonly ResolveFacilityAction $resolveFacility)
-    {
-    }
+    public function __construct(private readonly ResolveFacilityAction $resolveFacility) {}
 
     public function execute(LokasiData $data, ?int $userId): ServiceLocation
     {

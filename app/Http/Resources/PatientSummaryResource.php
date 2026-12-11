@@ -2,8 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\Patient\AlasanNonaktif;
 use App\Enums\Patient\Penjamin;
+use App\Models\Patient;
 use App\Support\Age;
+use App\Support\Fhir\PatientFhirMapper;
 use App\Support\Mask;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -13,7 +16,7 @@ use Illuminate\Support\Str;
  * Bentuk response = type `PatientListItem` di frontend. Semua teks siap tampil,
  * data pribadi (NIK, HP) disamarkan. Eager load: latestVisit.poli
  *
- * @mixin \App\Models\Patient
+ * @mixin Patient
  */
 class PatientSummaryResource extends JsonResource
 {
@@ -37,15 +40,23 @@ class PatientSummaryResource extends JsonResource
             'nomorHP' => Mask::phone($this->nomor_hp),
             'alamatRingkas' => collect([$this->alamat_lengkap, $this->regency_name])->filter()->implode(', '),
             'isActive' => $this->is_active,
+            'nonaktif' => $this->is_active ? null : [
+                'alasan' => $this->alasan_nonaktif,
+                'alasanLabel' => AlasanNonaktif::tryFrom((string) $this->alasan_nonaktif)?->label(),
+                'catatan' => $this->catatan_nonaktif,
+                'pada' => $this->nonaktif_at?->format('d-m-Y H:i'),
+            ],
             'penjaminUtama' => $penjamin->ringkas(),
             'penjaminLabel' => $penjamin->value,
             'tanggalKunjunganTerakhir' => $visit?->registered_at?->format('d-m-Y'),
             'poliKunjunganTerakhir' => $visit?->poli?->name,
             'satuSehat' => [
                 'statusTerhubung' => $this->ihs_number !== null,
+                // terhubung | siap | perlu_dilengkapi
+                'kesiapan' => app(PatientFhirMapper::class)->status($this->resource),
                 'ihsNumber' => $this->ihs_number,
                 'lastSyncAt' => $this->satusehat_synced_at
-                    ? $this->satusehat_synced_at->format('d-m-Y H:i') . ' WIB'
+                    ? $this->satusehat_synced_at->format('d-m-Y H:i').' WIB'
                     : null,
             ],
         ];

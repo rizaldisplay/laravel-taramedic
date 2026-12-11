@@ -20,6 +20,8 @@ class LoketResource extends JsonResource
             'tipe' => $this->tipe->value,
             'deskripsi' => $this->deskripsi,
             'status' => $this->is_active ? 'Aktif' : 'Nonaktif',
+            'poliId' => $this->poli_id,
+            'poliNama' => $this->poli?->name,
         ];
     }
 }

@@ -21,8 +21,7 @@ final readonly class ProdukObatData
         public ?string $produsen,
         public StatusFormularium $statusFormularium,
         public StatusProduk $status,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil validated() */
     public static function fromArray(array $v): self

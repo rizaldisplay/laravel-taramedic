@@ -22,8 +22,7 @@ final readonly class VisitData
         public Prioritas $prioritas,
         public int $counterNumber,
         public ?string $ticketId = null,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil $request->validated() (kunci camelCase dari frontend) */
     public static function fromArray(array $v): self

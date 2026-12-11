@@ -36,19 +36,19 @@ class UserSeeder extends Seeder
                 'name' => 'Siti Rahayu',
                 'email' => 'operator1@antrian.test',
                 'password' => Hash::make($password),
-                'role' => UserRole::Operator,
+                'role' => UserRole::Perawat,
             ],
             [
                 'name' => 'Budi Santoso',
                 'email' => 'operator2@antrian.test',
                 'password' => Hash::make($password),
-                'role' => UserRole::Operator,
+                'role' => UserRole::Perawat,
             ],
             [
                 'name' => 'Dewi Lestari',
                 'email' => 'operator3@antrian.test',
                 'password' => Hash::make($password),
-                'role' => UserRole::Operator,
+                'role' => UserRole::Perawat,
             ],
         ];
 

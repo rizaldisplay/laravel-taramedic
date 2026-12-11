@@ -16,8 +16,7 @@ final readonly class LokasiData
         public ?int $poliId,
         public ?string $deskripsi,
         public StatusLokasi $status,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $v hasil validated() */
     public static function fromArray(array $v): self

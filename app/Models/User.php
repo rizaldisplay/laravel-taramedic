@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
+use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject; // [BARU] Import interface JWTSubject
 
@@ -21,8 +21,9 @@ use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject; // [BARU] Import interface 
     'phone_verified',
     'phone_verified_at',
     'password',
+    'role',
     'sdmk_id',
-    'two_factor_enabled'
+    'two_factor_enabled',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements JWTSubject // [BARU] Implementasikan JWTSubject
@@ -47,25 +48,43 @@ class User extends Authenticatable implements JWTSubject // [BARU] Implementasik
      */
     public function getJWTCustomClaims()
     {
-        // Opsional: Anda bisa memasukkan custom payload seperti role di sini jika mau
-        // Contoh: return ['role' => $this->roles->pluck('slug')];
-        return [];
+        return ['role' => $this->role?->value];
     }
 
     protected function casts(): array
     {
         return [
-            'email_verified_at'  => 'datetime',
-            'phone_verified_at'  => 'datetime',
-            'password'           => 'hashed',
-            'phone_verified'     => 'boolean',
+            'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'phone_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
         ];
     }
 
-    public function roles(): BelongsToMany
+    protected static function booted(): void
     {
-        return $this->belongsToMany(Role::class); // pastikan withTimestamps() dihapus sesuai error sebelumnya jika belum ditambahkan di migration
+        // Panel NAVA membuat pengguna tanpa username; turunkan dari email agar unik.
+        static::creating(function (User $user): void {
+            if (blank($user->username)) {
+                $base = Str::of((string) $user->email)->before('@')->slug('_')->limit(40, '')->value() ?: 'user';
+                $username = $base;
+
+                for ($i = 2; static::query()->where('username', $username)->exists(); $i++) {
+                    $username = "{$base}{$i}";
+                }
+
+                $user->username = $username;
+            }
+        });
+    }
+
+    public function hasRole(UserRole|string ...$roles): bool
+    {
+        $values = array_map(fn (UserRole|string $role) => $role instanceof UserRole ? $role->value : $role, $roles);
+
+        return $this->role !== null && in_array($this->role->value, $values, true);
     }
 
     public function createdQueueTickets(): HasMany

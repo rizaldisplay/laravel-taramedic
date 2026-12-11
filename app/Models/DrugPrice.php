@@ -24,6 +24,9 @@ class DrugPrice extends Model
         'penjamin' => Penjamin::class,
         'tarif' => 'integer',
         'is_active' => 'boolean',
+        'diskon_persen' => 'decimal:2',
+        'pajak_persen' => 'decimal:2',
+        'diarsipkan_at' => 'datetime',
     ];
 
     public function product(): BelongsTo
@@ -39,7 +42,7 @@ class DrugPrice extends Model
     /** Pencarian pada nama/kode/nama generik obat dan satuan (tidak peka huruf besar/kecil). */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . addcslashes(mb_strtolower($term), '%_\\') . '%';
+        $like = '%'.addcslashes(mb_strtolower($term), '%_\\').'%';
 
         return $query->where(function (Builder $q) use ($like) {
             $q->whereRaw('LOWER(drug_prices.satuan) LIKE ?', [$like])

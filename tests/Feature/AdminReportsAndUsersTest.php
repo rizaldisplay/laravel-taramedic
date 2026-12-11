@@ -279,7 +279,7 @@ it('creates and updates users from admin panel', function () {
         ->assertSee('Peran pengguna')
         ->set('name', 'Petugas Baru')
         ->set('email', 'petugas@example.test')
-        ->set('role', UserRole::Operator->value)
+        ->set('role', UserRole::Perawat->value)
         ->set('password', 'password')
         ->set('password_confirmation', 'password')
         ->call('save')
@@ -288,7 +288,7 @@ it('creates and updates users from admin panel', function () {
     $user = User::query()->where('email', 'petugas@example.test')->first();
 
     expect($user)->not->toBeNull()
-        ->and($user->role)->toBe(UserRole::Operator);
+        ->and($user->role)->toBe(UserRole::Perawat);
 
     Livewire::actingAs($admin)
         ->test('admin.manage-users')

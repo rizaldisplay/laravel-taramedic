@@ -11,8 +11,7 @@ final class CreatePatient
 {
     public function __construct(
         private readonly GenerateMedicalRecordNumber $generateMedicalRecordNumber,
-    ) {
-    }
+    ) {}
 
     public function execute(PatientData $data, array $regionNames, ?int $createdBy = null): Patient
     {

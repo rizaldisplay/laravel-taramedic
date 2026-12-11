@@ -20,10 +20,10 @@ class StorePatientRequest extends FormRequest
 {
     private const REGEX_HP = '/^(\+62|62|0)8\d{8,12}$/';
 
-    // public function authorize(): bool
-    // {
-    //     return $this->user()?->can('create', Patient::class) ?? false;
-    // }
+    public function authorize(): bool
+    {
+        return $this->user()?->can('create', Patient::class) ?? false;
+    }
 
     protected function prepareForValidation(): void
     {
@@ -60,7 +60,7 @@ class StorePatientRequest extends FormRequest
             'rw' => ['nullable', 'digits_between:1,3'],
             'kodePos' => ['nullable', 'digits:5'],
 
-            'nomorHP' => ['required', 'regex:' . self::REGEX_HP],
+            'nomorHP' => ['required', 'regex:'.self::REGEX_HP],
             'email' => ['nullable', 'email', 'max:255'],
 
             'nomorKK' => ['nullable', 'digits:16'],
@@ -70,7 +70,7 @@ class StorePatientRequest extends FormRequest
 
             'namaKontakDarurat' => ['nullable', 'string', 'max:255'],
             'hubunganKontakDarurat' => ['nullable', 'string', 'max:50'],
-            'nomorHPKontakDarurat' => ['nullable', 'regex:' . self::REGEX_HP],
+            'nomorHPKontakDarurat' => ['nullable', 'regex:'.self::REGEX_HP],
 
             'tiketId' => ['nullable', 'string', 'max:50'],
         ];

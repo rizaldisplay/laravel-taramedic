@@ -16,6 +16,7 @@ final class CreateLoketAction
             'tipe' => $data->tipe,
             'deskripsi' => $data->deskripsi,
             'is_active' => $data->status->isActive(),
+            'poli_id' => $data->poliId,
         ]);
 
         LoketChanged::dispatch($loket, 'dibuat', $userId);

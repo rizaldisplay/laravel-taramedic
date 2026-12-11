@@ -14,8 +14,8 @@ Route::get('sdmk/files/{type}/{id}', [SdmkFileController::class, 'show'])
     ->whereIn('type', ['foto', 'sip', 'kompetensi'])->whereNumber('id')
     ->middleware('signed')->name('sdmk.files.show');
 
-Route::prefix('sdmk')->group(function () {
-       // ---- Dasbor & daftar ----
+Route::middleware('auth:api')->prefix('sdmk')->group(function () {
+    // ---- Dasbor & daftar ----
     Route::get('/', [SdmkController::class, 'index'])->middleware('throttle:120,1');
     Route::get('stats', [SdmkController::class, 'stats']);
     Route::get('options', [SdmkController::class, 'options']);

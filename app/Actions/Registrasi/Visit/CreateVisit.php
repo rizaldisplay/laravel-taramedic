@@ -14,7 +14,7 @@ final class CreateVisit
     {
         $visit = DB::transaction(function () use ($data, $registeredBy) {
             $now = now();
-            $urutan = Sequence::next('visit:' . $now->format('Ymd'));
+            $urutan = Sequence::next('visit:'.$now->format('Ymd'));
 
             return Visit::create([
                 'nomor_kunjungan' => sprintf('KJ%s-%04d', $now->format('Ymd'), $urutan),

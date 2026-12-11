@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Actions\Display\GetDisplayBoardData;
 use App\Actions\Queue\CallNextQueueTicket;
-use App\Actions\Queue\CallNextSkipQueueTicket;
 use App\Actions\Queue\ClaimCounter;
 use App\Actions\Queue\CompleteQueueTicket;
 use App\Actions\Queue\IssueQueueTicket;
@@ -17,9 +16,8 @@ use App\DTOs\Display\DisplayBoardData;
 use App\DTOs\Queue\CalledTicketData;
 use App\DTOs\Queue\IssuedTicketData;
 use App\DTOs\Queue\QueueStatisticsData;
-use App\Enums\QueueTicketPriority;
 use App\Enums\QueueCallQueue;
-use App\Models\Antrean;
+use App\Enums\QueueTicketPriority;
 use App\Models\Counter;
 use App\Models\QueueTicket;
 use App\Models\Service;
@@ -62,24 +60,27 @@ class QueueManager
         return $this->issueQueueTicket->fromOperator($service, $operator, $priority);
     }
 
+    /**
+     * Panggil tiket berikutnya untuk loket (tabel counters).
+     *
+     * @param  int|null  $ticketId  Tiket tertentu yang dipilih petugas; null = urutan berikutnya.
+     */
     public function callNext(
-        $id,
-        $loket,
         Counter $counter,
         ?User $operator = null,
         ?Service $service = null,
         QueueCallQueue $queue = QueueCallQueue::Waiting,
+        ?int $ticketId = null,
     ): CalledTicketData {
-        return $this->callNextQueueTicket->handle($id, $loket, $counter, $operator, $service, $queue);
+        return $this->callNextQueueTicket->handle($counter, $operator, $service, $queue, $ticketId);
     }
 
     public function recall(
         QueueTicket $ticket,
         Counter $counter,
-        $loket,
         ?User $operator = null,
     ): CalledTicketData {
-        return $this->recallQueueTicket->handle($ticket, $counter, $loket, $operator);
+        return $this->recallQueueTicket->handle($ticket, $counter, $operator);
     }
 
     public function claimCounter(Counter $counter, User $user, bool $force = false): Counter

@@ -11,15 +11,19 @@ class OtpCode extends Model
 
     protected $fillable = [
         'user_id',
-        'otp',
+        'otp', // hash; jangan simpan OTP polos
+        'attempts',
         'type', // 'login', 'reset_password', dll
         'expires_at',
-        'is_used'
+        'is_used',
     ];
+
+    protected $hidden = ['otp'];
 
     protected $casts = [
         'expires_at' => 'datetime',
-        'is_used'    => 'boolean',
+        'is_used' => 'boolean',
+        'attempts' => 'integer',
     ];
 
     public function user()

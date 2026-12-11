@@ -92,7 +92,7 @@ it('prevents demoting the signed in administrator', function () {
     Livewire::actingAs($admin)
         ->test('admin.manage-users')
         ->call('edit', $admin->id)
-        ->set('role', UserRole::Operator->value)
+        ->set('role', UserRole::Perawat->value)
         ->call('save')
         ->assertHasErrors(['role']);
 

@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\Masterdata\ProdukObat\StatusFormularium;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Produk obat = snapshot lokal dari KFA (Kamus Farmasi dan Alat Kesehatan).
@@ -24,10 +26,21 @@ class DrugProduct extends Model
         'synced_at' => 'datetime',
     ];
 
+    /** Produsen dari master Produsen (kolom teks `manufacturer` tetap disalin untuk endpoint lama). */
+    public function manufacturerRef(): BelongsTo
+    {
+        return $this->belongsTo(PharmacyManufacturer::class, 'manufacturer_id');
+    }
+
+    public function packagings(): HasMany
+    {
+        return $this->hasMany(DrugProductPackaging::class)->orderBy('id');
+    }
+
     /** Pencarian (tidak peka huruf besar/kecil) pada nama, generik, dagang, zat aktif, kode KFA, dan kode lokal. */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . addcslashes(mb_strtolower($term), '%_\\') . '%';
+        $like = '%'.addcslashes(mb_strtolower($term), '%_\\').'%';
 
         return $query->where(function (Builder $q) use ($like) {
             foreach (['name', 'generic_name', 'brand_name', 'active_ingredient', 'kfa_code', 'kode_lokal'] as $kolom) {

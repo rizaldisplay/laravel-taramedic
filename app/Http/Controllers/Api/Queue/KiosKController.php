@@ -1,18 +1,28 @@
 <?php
+
 namespace App\Http\Controllers\Api\Queue;
 
-use App\Exceptions\Queue\ServiceNotAvailableException;
 use App\Events\QueueUpdated;
+use App\Exceptions\Queue\ServiceNotAvailableException;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Services\QueueManager;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
-class KiosKController extends Controller
+class KioskController extends Controller
 {
+    /** Kode layanan antrean per penjamin; sama dengan kartu A/B/C di mesin kiosk. */
+    private const SERVICE_BY_PENJAMIN = [
+        'BPJS' => 'A',
+        'Umum' => 'B',
+        'Asuransi' => 'C',
+        'Asuransi Lain' => 'C',
+    ];
+
     public function __construct(
         private QueueManager $queue
     ) {}
@@ -24,19 +34,20 @@ class KiosKController extends Controller
     {
         // 1. Validasi request dari Frontend React
         $validated = $request->validate([
-            'jenisPenjamin' => 'required|string|in:BPJS,Umum,Asuransi Lain',
-            'statusPasien'  => 'required|string|in:Baru,Lama',
-            'isPasienBaru'  => 'required|boolean',
+            'jenisPenjamin' => 'required|string|in:'.implode(',', array_keys(self::SERVICE_BY_PENJAMIN)),
+            // Opsional: mesin kiosk saat ini tidak menanyakan status pasien.
+            'statusPasien' => 'nullable|string|in:Baru,Lama',
+            'isPasienBaru' => 'nullable|boolean',
         ]);
 
         // 2. Proteksi Rate Limiting (mencegah spam klik)
-        $rateLimitKey = 'kiosk-issue:' . $request->ip();
+        $rateLimitKey = 'kiosk-issue:'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($rateLimitKey, 10)) {
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terlalu banyak permintaan. Coba lagi sebentar.'
+                'message' => 'Terlalu banyak permintaan. Coba lagi sebentar.',
             ], 429);
         }
 
@@ -44,8 +55,7 @@ class KiosKController extends Controller
 
         try {
             // 3. Mapping 'Jenis Penjamin' ke 'Service'
-            // Anda bisa menyesuaikan logic ini. Contoh: BPJS kode 'A', UMUM kode 'B'.
-            $serviceCode = $validated['statusPasien'] === 'Baru' ? 'A' : 'B';
+            $serviceCode = self::SERVICE_BY_PENJAMIN[$validated['jenisPenjamin']];
             // Ambil layanan yang aktif berdasarkan kode[cite: 2]
             $service = Service::query()->active()->where('code', $serviceCode)->firstOrFail();
 
@@ -66,25 +76,37 @@ class KiosKController extends Controller
                 'queue_date' => $result->ticket->queue_date?->locale('id')->translatedFormat('d M Y') ?? now()->locale('id')->translatedFormat('d M Y'),
             ];
 
-            QueueUpdated::dispatch();
+            // Tiket sudah tersimpan: gangguan Reverb (realtime) tidak boleh
+            // membuat kiosk melaporkan gagal, cukup dicatat di log.
+            try {
+                QueueUpdated::dispatch();
+            } catch (\Throwable $broadcastError) {
+                report($broadcastError);
+            }
 
             return response()->json([
                 'success' => true,
-                'data'    => $issuedTicket
+                'data' => $issuedTicket,
             ], 201);
 
         } catch (ServiceNotAvailableException $exception) {
             return response()->json([
                 'success' => false,
-                'message' => $exception->getMessage()
+                'message' => $exception->getMessage(),
             ], 400); // Bad Request[cite: 1]
-        } catch (\Throwable $e) {
+        } catch (ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
-                'file'    => $e->getFile(),
-                'line'    => $e->getLine(),
-            ], 500); // Internal Server Error
+                'message' => 'Layanan antrean belum tersedia. Hubungi petugas.',
+            ], 400);
+        } catch (\Throwable $e) {
+            // Detail error hanya di log; endpoint ini publik (mesin kiosk).
+            Log::error('Kiosk gagal menerbitkan tiket', ['exception' => $e]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil nomor antrean. Silakan coba lagi.',
+            ], 500);
         }
     }
 }
