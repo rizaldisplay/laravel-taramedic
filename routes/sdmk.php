@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkController;
 use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkFileController;
 use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkIntegrationController;
 use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkLicenseController;
+use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkRosterController;
 use App\Http\Controllers\Api\Masterdata\Sdmk\SdmkScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,8 +29,17 @@ Route::middleware('auth:api')->prefix('sdmk')->group(function () {
 
     Route::post('/', [SdmkController::class, 'store']);
 
+    // ---- Roster Data SDMK (Manajemen Klinik) ----
+    Route::post('ringkas', [SdmkRosterController::class, 'store']);
+    Route::get('ekspor', [SdmkRosterController::class, 'ekspor'])->middleware('throttle:10,1');
+    Route::get('data-uji/kandidat', [SdmkRosterController::class, 'kandidatDataUji']);
+    Route::put('data-uji', [SdmkRosterController::class, 'tandaiDataUji']);
+    Route::delete('tidak-aktif', [SdmkRosterController::class, 'hapusTidakAktif']);
+    Route::post('berkas/periksa', [SdmkRosterController::class, 'periksaBerkas'])->middleware('throttle:20,1');
+
     Route::prefix('{sdmk}')->where(['sdmk' => '[0-9]+'])->group(function () {
         Route::get('/', [SdmkController::class, 'show']);
+        Route::patch('ringkas', [SdmkRosterController::class, 'update']);
         Route::get('history', [SdmkController::class, 'history']);
         Route::get('audit', [SdmkController::class, 'audit']);
 

@@ -23,13 +23,16 @@ function apvUser(UserRole $role, string $username): User
 /** Request sebagai pengguna ini (guard JWT di-reset agar bisa berganti pengguna dalam satu test). */
 function apvAs(User $user)
 {
+    // Kunci memakai hash password (salt acak per akun): id berulang antar-test karena RefreshDatabase,
+    // dan token test lain tidak punya sesi (refresh token) di database test ini.
     static $tokens = [];
+    $kunci = $user->id.'|'.$user->password;
     apvResetAuth();
-    $tokens[$user->id] ??= test()->postJson('/api/auth/login', ['username' => $user->username, 'password' => 'rahasia123'])
+    $tokens[$kunci] ??= test()->postJson('/api/auth/login', ['username' => $user->username, 'password' => 'rahasia123'])
         ->json('data.authorization.access_token');
     apvResetAuth();
 
-    return test()->withToken($tokens[$user->id]);
+    return test()->withToken($tokens[$kunci]);
 }
 
 /** Guard JWT dan token yang sudah di-parse disimpan sebagai singleton; buang supaya request berikutnya membaca token baru. */
@@ -93,7 +96,7 @@ it('memvalidasi alur dan menerbitkan versi baru setiap terbit', function () {
         ->assertJsonPath('data.versiTerbit', 1)->assertJsonPath('data.aktif', true);
     $api->putJson("/api/approval-flows/{$id}", [...$payload, 'nama' => 'Alur PO v2', 'terbitkan' => true, 'aktif' => true])->assertOk()
         ->assertJsonPath('data.versiTerbit', 2)->assertJsonCount(2, 'data.riwayatVersi')
-        ->assertJsonPath('data.tahapan.0.targets.0.label', 'Peran: Administrator');
+        ->assertJsonPath('data.tahapan.0.targets.0.label', 'Peran: Superadmin');
 
     // Alur lain tidak boleh aktif untuk jenis dokumen yang sama.
     $api->postJson('/api/approval-flows', [...$payload, 'nama' => 'Alur Ganda', 'terbitkan' => true, 'aktif' => true])

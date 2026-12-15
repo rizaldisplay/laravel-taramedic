@@ -2,6 +2,7 @@
 
 namespace App\Actions\Masterdata\UnitPoli;
 
+use App\Enums\Masterdata\UnitPoli\JenisUnit;
 use App\Models\Poli;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,12 +20,28 @@ final class ListUnitPoliAction
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
-    /** @return array{aktif: int, total: int} jumlah keseluruhan (tidak terpengaruh filter). */
+    /**
+     * Jumlah keseluruhan (tidak terpengaruh filter) + rincian per jenis.
+     *
+     * @return array{aktif: int, total: int, perJenis: array<string, array{total: int, aktif: int}>}
+     */
     public function summary(): array
     {
+        $baris = Poli::query()
+            ->selectRaw('jenis, count(*) as total, sum(case when is_active then 1 else 0 end) as aktif')
+            ->groupBy('jenis')
+            ->get();
+
+        $perJenis = [];
+        foreach (JenisUnit::cases() as $jenis) {
+            $b = $baris->first(fn ($r) => ($r->jenis instanceof JenisUnit ? $r->jenis->value : $r->jenis) === $jenis->value);
+            $perJenis[$jenis->value] = ['total' => (int) ($b->total ?? 0), 'aktif' => (int) ($b->aktif ?? 0)];
+        }
+
         return [
-            'aktif' => Poli::where('is_active', true)->count(),
-            'total' => Poli::count(),
+            'aktif' => array_sum(array_column($perJenis, 'aktif')),
+            'total' => array_sum(array_column($perJenis, 'total')),
+            'perJenis' => $perJenis,
         ];
     }
 }

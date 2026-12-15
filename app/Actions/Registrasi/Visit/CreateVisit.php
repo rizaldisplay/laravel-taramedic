@@ -4,9 +4,11 @@ namespace App\Actions\Registrasi\Visit;
 
 use App\DTOs\Registrasi\VisitData;
 use App\Events\VisitRegistered;
+use App\Models\Poli;
 use App\Models\Visit;
 use App\Support\Sequence;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class CreateVisit
 {
@@ -14,6 +16,7 @@ final class CreateVisit
     {
         $visit = DB::transaction(function () use ($data, $registeredBy) {
             $now = now();
+            $this->pastikanKuotaTersedia($data->poliId, $now->toDateString());
             $urutan = Sequence::next('visit:'.$now->format('Ymd'));
 
             return Visit::create([
@@ -39,5 +42,24 @@ final class CreateVisit
         VisitRegistered::dispatch($visit, $registeredBy);
 
         return $visit;
+    }
+
+    /**
+     * Kuota kunjungan harian unit (Organisasi > Unit & Poli > Pengaturan unit). Baris poli dikunci agar
+     * pendaftaran serentak tidak melewati kuota. Kunjungan batal tidak dihitung. Null = tanpa batas.
+     */
+    private function pastikanKuotaTersedia(int $poliId, string $tanggal): void
+    {
+        $poli = Poli::query()->whereKey($poliId)->lockForUpdate()->first(['id', 'name', 'kuota_harian']);
+        if ($poli === null || $poli->kuota_harian === null) {
+            return;
+        }
+
+        $terpakai = Visit::query()->where('poli_id', $poliId)->whereDate('visit_date', $tanggal)->where('status', '!=', 'Batal')->count();
+        if ($terpakai >= $poli->kuota_harian) {
+            throw ValidationException::withMessages([
+                'poliId' => "Kuota harian {$poli->name} ({$poli->kuota_harian} kunjungan) sudah penuh. Ubah kuota di Organisasi > Unit & Poli bila perlu.",
+            ]);
+        }
     }
 }

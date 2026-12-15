@@ -21,7 +21,7 @@ class DeviceController extends Controller
 
         return response()->json([
             'status' => true,
-            'data'   => $devices
+            'data' => $devices,
         ]);
     }
 
@@ -34,31 +34,29 @@ class DeviceController extends Controller
             ->where('id', $deviceId)
             ->first();
 
-        if (!$device) {
+        if (! $device) {
             return response()->json([
-                'status'  => false,
-                'message' => 'Perangkat tidak ditemukan'
-            ], 44);
+                'status' => false,
+                'message' => 'Perangkat tidak ditemukan',
+            ], 404);
         }
 
-        // Revoke status trusted
-        $device->update(['is_trusted' => false]);
-
-        // Revoke seluruh Refresh Token dari IP/User-Agent yang sesuai perangkat ini
+        // Keluarkan perangkat (sesi berakhir). Pemblokiran perangkat hanya lewat admin
+        // (Manajemen Perangkat Pegawai), agar pengguna tidak mengunci perangkatnya sendiri.
         RefreshToken::where('user_id', auth('api')->id())
-            ->where('user_agent', $device->user_agent)
+            ->where('device_id', $device->device_id)
             ->update(['is_revoked' => true]);
 
         AuditLogService::record(
             auth('api')->id(),
-            'device.is_revoked',
-            "Akses perangkat '{$device->device_name}' dicabut",
+            'device.session.end',
+            "Sesi perangkat '{$device->device_name}' diakhiri oleh pemiliknya",
             $request
         );
 
         return response()->json([
-            'status'  => true,
-            'message' => 'Akses perangkat berhasil dicabut'
+            'status' => true,
+            'message' => 'Akses perangkat berhasil dicabut',
         ]);
     }
 }

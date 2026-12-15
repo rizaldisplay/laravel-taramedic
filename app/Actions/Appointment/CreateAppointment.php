@@ -4,9 +4,11 @@ namespace App\Actions\Appointment;
 
 use App\Enums\Appointment\AppointmentStatus;
 use App\Enums\Appointment\AppointmentType;
+use App\Enums\Masterdata\UnitPoli\ModeLayanan;
 use App\Exceptions\AppointmentException;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Poli;
 use App\Services\Appointment\AppointmentSlotService;
 use App\Services\AuditLogService;
 use App\Support\Sequence;
@@ -27,6 +29,10 @@ final class CreateAppointment
             $appointment = DB::transaction(function () use ($d, $userId) {
                 // Kunci baris dokter: pemesanan serentak untuk dokter yang sama diproses berurutan.
                 $doctor = Doctor::query()->with('healthWorker')->lockForUpdate()->findOrFail($d['dokterId']);
+                $poli = Poli::query()->find($d['poliId'], ['id', 'name', 'mode_layanan']);
+                if ($poli !== null && ! ($poli->mode_layanan ?? ModeLayanan::Hybrid)->menerimaJadwal()) {
+                    throw AppointmentException::walkInOnly($poli->name);
+                }
                 $date = CarbonImmutable::parse($d['tanggal'])->startOfDay();
 
                 $slot = $this->slots->findFree($doctor, $date, $d['jamMulai']);

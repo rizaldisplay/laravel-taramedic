@@ -5,6 +5,7 @@ namespace App\Http\Requests\Lokasi;
 use App\DTOs\Masterdata\LokasiData;
 use App\Enums\Masterdata\Lokasi\StatusLokasi;
 use App\Enums\Masterdata\Lokasi\TipeLokasi;
+use App\Models\ServiceLocation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,11 @@ class LokasiRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // otorisasi lewat Policy di controller
+        $lokasi = $this->route('lokasi');
+
+        return $lokasi instanceof ServiceLocation
+            ? ($this->user()?->can('update', $lokasi) ?? false)
+            : ($this->user()?->can('create', ServiceLocation::class) ?? false);
     }
 
     protected function prepareForValidation(): void

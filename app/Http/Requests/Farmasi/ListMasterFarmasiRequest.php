@@ -24,6 +24,7 @@ class ListMasterFarmasiRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['aktif', 'nonaktif', 'diarsipkan'])],
             'kelas' => ['nullable', Rule::enum(KelasProduk::class)],
+            'kelompok' => ['nullable', Rule::in(['obat', 'bmhp'])], // ekspor produk: obat | non-obat (BMHP + alkes)
             'penjamin' => ['nullable', Rule::enum(Penjamin::class)],
             'jenisPerubahan' => ['nullable', Rule::in(['Tarif Baru', 'Perubahan Tarif', 'Perubahan Status'])],
             'page' => ['nullable', 'integer', 'min:1'],

@@ -44,8 +44,12 @@ class SaveProdukFarmasiRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('produk')?->id;
+        return self::aturan($this->route('produk')?->id);
+    }
 
+    /** Aturan validasi; dipakai juga impor CSV per baris. */
+    public static function aturan(?int $id): array
+    {
         return [
             'kelas' => ['required', Rule::enum(KelasProduk::class)],
             'kfaCode' => ['nullable', 'regex:/^9[23]\d{6}$/', Rule::unique('drug_products', 'kfa_code')->ignore($id)],
@@ -97,8 +101,15 @@ class SaveProdukFarmasiRequest extends FormRequest
     /** @return array<string, mixed> kolom drug_products (tanpa kode_lokal otomatis & manufacturer) */
     public function toAttributes(): array
     {
-        $v = $this->validated();
+        return self::atributDari($this->validated());
+    }
 
+    /**
+     * @param  array<string, mixed>  $v  data tervalidasi (bentuk payload API)
+     * @return array<string, mixed>
+     */
+    public static function atributDari(array $v): array
+    {
         return [
             'kelas' => $v['kelas'],
             'kfa_code' => $v['kfaCode'] ?? null,

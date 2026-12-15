@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\EnsureSessionActive;
+use App\Http\Middleware\IdentifikasiPerangkatPublik;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,7 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => CheckRole::class,
+            'perangkat.publik' => IdentifikasiPerangkatPublik::class,
         ]);
+
+        // Akun nonaktif / sesi perangkat yang diakhiri: token JWT lama ditolak di semua route API.
+        $middleware->api(append: [EnsureAccountActive::class, EnsureSessionActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

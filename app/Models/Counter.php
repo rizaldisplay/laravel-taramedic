@@ -138,7 +138,7 @@ class Counter extends Model
     {
         $like = '%'.addcslashes($term, '%_\\').'%';
 
-        return $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('kode', 'like', $like));
+        return $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like));
     }
 
     /** Loket yang boleh dipilih saat mendaftarkan kunjungan: aktif dan bertipe Ruang Pendaftaran. */

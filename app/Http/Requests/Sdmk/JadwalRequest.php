@@ -32,13 +32,13 @@ class JadwalRequest extends SdmkRequest
             'hari' => ['required', 'array', 'size:7'],
             'hari.*.hari' => ['required', Rule::enum(Hari::class), 'distinct'],
             'hari.*.aktif' => ['required', 'boolean'],
-            'hari.*.jamMulai' => ['nullable', 'required_if:hari.*.aktif,1,true', 'regex:' . self::REGEX_JAM],
-            'hari.*.jamSelesai' => ['nullable', 'required_if:hari.*.aktif,1,true', 'regex:' . self::REGEX_JAM],
+            'hari.*.jamMulai' => ['nullable', 'required_if:hari.*.aktif,1,true', 'regex:'.self::REGEX_JAM],
+            'hari.*.jamSelesai' => ['nullable', 'required_if:hari.*.aktif,1,true', 'regex:'.self::REGEX_JAM],
             'hari.*.durasiSlot' => ['nullable', 'integer', 'min:1', 'max:240'],
             'hari.*.kuota' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'hari.*.kuotaOnline' => ['nullable', 'integer', 'min:0', 'max:1000'],
-            'hari.*.istirahatMulai' => ['nullable', 'regex:' . self::REGEX_JAM],
-            'hari.*.istirahatSelesai' => ['nullable', 'regex:' . self::REGEX_JAM],
+            'hari.*.istirahatMulai' => ['nullable', 'regex:'.self::REGEX_JAM],
+            'hari.*.istirahatSelesai' => ['nullable', 'regex:'.self::REGEX_JAM],
             'hari.*.jenisPasien' => ['nullable', 'array'],
             'hari.*.jenisPasien.*' => ['string', $this->refRule(T::JenisPasien)],
             'hari.*.status' => ['required', Rule::enum(StatusJadwal::class)],
@@ -56,7 +56,7 @@ class JadwalRequest extends SdmkRequest
 
         foreach ($validator->errors()->messages() as $key => $messages) {
             if (preg_match('/^hari\.(\d+)(\.|$)/', $key, $m)) {
-                $key = 'hari.' . ($days[(int) $m[1]] ?? $m[1]);
+                $key = 'hari.'.($days[(int) $m[1]] ?? $m[1]);
             } elseif (str_starts_with($key, 'setting.')) {
                 $key = explode('.', $key)[1];
             }

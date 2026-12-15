@@ -5,6 +5,7 @@ namespace App\Http\Requests\Loket;
 use App\DTOs\Masterdata\LoketData;
 use App\Enums\Masterdata\Loket\StatusLoket;
 use App\Enums\Masterdata\Loket\TipeLoket;
+use App\Models\Counter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,11 @@ class LoketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // otorisasi lewat Policy di controller
+        $loket = $this->route('loket');
+
+        return $loket instanceof Counter
+            ? ($this->user()?->can('update', $loket) ?? false)
+            : ($this->user()?->can('create', Counter::class) ?? false);
     }
 
     protected function prepareForValidation(): void
@@ -41,7 +46,7 @@ class LoketRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['code' => 'Code', 'nama' => 'Nama', 'tipe' => 'Tipe', 'deskripsi' => 'Deskripsi', 'status' => 'Status', 'poliId' => 'Unit / Poli'];
+        return ['code' => 'Kode', 'nama' => 'Nama', 'tipe' => 'Tipe', 'deskripsi' => 'Deskripsi', 'status' => 'Status', 'poliId' => 'Unit / Poli'];
     }
 
     public function messages(): array

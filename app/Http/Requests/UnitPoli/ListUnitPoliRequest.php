@@ -4,15 +4,16 @@ namespace App\Http\Requests\UnitPoli;
 
 use App\Enums\Masterdata\UnitPoli\JenisUnit;
 use App\Enums\Masterdata\UnitPoli\StatusUnit;
+use App\Models\Poli;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ListUnitPoliRequest extends FormRequest
 {
-    // public function authorize(): bool
-    // {
-    //     return true;
-    // }
+    public function authorize(): bool
+    {
+        return $this->user()?->can('viewAny', Poli::class) ?? false;
+    }
 
     public function rules(): array
     {

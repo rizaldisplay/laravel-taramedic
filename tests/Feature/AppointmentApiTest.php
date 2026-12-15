@@ -230,3 +230,16 @@ it('memetakan jadwal ke FHIR Appointment SATUSEHAT', function () {
         ->and($fhir['participant'][1]['actor']['reference'])->toBe('Practitioner/10009880728')
         ->and($mapper->missing($a))->toBe([]);
 });
+
+it('menolak jadwal baru untuk unit dengan mode layanan walk-in', function () {
+    $f = aptFixture();
+    $token = aptToken();
+    DB::table('polis')->where('id', $f['poli'])->update(['mode_layanan' => 'walk_in']);
+
+    $this->withToken($token)->postJson('/api/appointments', aptPayload($f))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['poliId']);
+
+    DB::table('polis')->where('id', $f['poli'])->update(['mode_layanan' => 'terjadwal']);
+    $this->withToken($token)->postJson('/api/appointments', aptPayload($f))->assertCreated();
+});

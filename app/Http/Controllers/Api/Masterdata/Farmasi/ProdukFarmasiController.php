@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\Masterdata\Farmasi;
 
+use App\Enums\Farmasi\KelasProduk;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Farmasi\ImportFarmasiRequest;
 use App\Http\Requests\Farmasi\ListMasterFarmasiRequest;
 use App\Http\Requests\Farmasi\SaveKemasanRequest;
 use App\Http\Requests\Farmasi\SaveProdukFarmasiRequest;
@@ -11,10 +13,12 @@ use App\Models\DrugProduct;
 use App\Models\DrugProductPackaging;
 use App\Models\PharmacyReference;
 use App\Services\AuditLogService;
+use App\Services\Farmasi\ImporEksporFarmasiService;
 use App\Services\Farmasi\ProdukFarmasiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProdukFarmasiController extends Controller
 {
@@ -86,5 +90,30 @@ class ProdukFarmasiController extends Controller
         AuditLogService::record($request->user()?->id, 'farmasi.produk.satusehat.view', 'Pratinjau SATUSEHAT produk farmasi', null, ['id' => $produk->id]);
 
         return response()->json($this->service->satusehat($produk));
+    }
+
+    /** POST /master-farmasi/produk/import { kelas?, rows: [...] } maks 500 baris, upsert per kode lokal / KFA */
+    public function import(ImportFarmasiRequest $request, ImporEksporFarmasiService $impor): JsonResponse
+    {
+        $kelas = KelasProduk::tryFrom((string) $request->validated('kelas')) ?? KelasProduk::Obat;
+
+        return response()->json([
+            'message' => 'Impor selesai.',
+            'data' => $impor->imporProduk($request->rows(), $kelas, $request->user()?->id),
+        ]);
+    }
+
+    /** GET /master-farmasi/produk/ekspor?q=&kelas=&kelompok=obat|bmhp&status= -> CSV, kolom = template impor */
+    public function ekspor(ListMasterFarmasiRequest $request, ImporEksporFarmasiService $ekspor): StreamedResponse
+    {
+        AuditLogService::record($request->user()?->id, 'farmasi.produk.export', 'Ekspor CSV produk farmasi', null,
+            ['kelompok' => $request->validated('kelompok')]);
+
+        return $ekspor->eksporProduk([
+            'q' => $request->term(),
+            'kelas' => $request->validated('kelas'),
+            'kelompok' => $request->validated('kelompok'),
+            'status' => $request->validated('status'),
+        ]);
     }
 }

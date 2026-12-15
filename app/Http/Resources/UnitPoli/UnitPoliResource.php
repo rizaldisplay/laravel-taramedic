@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\UnitPoli;
 
+use App\Enums\Masterdata\UnitPoli\ModeLayanan;
 use App\Models\Poli;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,6 +24,8 @@ class UnitPoliResource extends JsonResource
             'deskripsi' => $this->deskripsi,
             'untukAntrean' => $this->untuk_antrean,
             'status' => $this->is_active ? 'Aktif' : 'Nonaktif',
+            'modeLayanan' => ($this->mode_layanan ?? ModeLayanan::Hybrid)->value,
+            'kuotaHarian' => $this->kuota_harian,
         ];
     }
 }

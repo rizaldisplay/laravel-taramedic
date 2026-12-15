@@ -5,8 +5,8 @@ namespace App\Services\Sdmk;
 use App\Enums\SdmkReferenceType as T;
 use App\Models\Facility;
 use App\Models\Poli;
-use App\Models\ServiceLocation;
 use App\Models\SdmkReference;
+use App\Models\ServiceLocation;
 use Illuminate\Support\Collection;
 
 /** Semua pilihan dropdown SDMK (bentuk sesuai SdmkOptions di frontend). */
@@ -41,7 +41,14 @@ final class SdmkOptionsService
             'ruangan' => ServiceLocation::where('is_active', true)->where('tipe', 'Ruang')->orderBy('name')->get()
                 ->map(fn ($l) => ['value' => (string) $l->id, 'label' => $l->name, 'poli' => $l->poli_id ? (string) $l->poli_id : null])->values(),
             'peranUnit' => $plain(T::PeranUnit),
-            'jabatan' => $plain(T::Jabatan),
+            // Jabatan aktif yang divisinya juga aktif (Master Divisi & Jabatan); `divisi` = nama divisi untuk pengelompokan.
+            'jabatan' => (function () use ($refs) {
+                $divisi = ($refs->get(T::Divisi->value) ?? collect())->keyBy('value');
+
+                return ($refs->get(T::Jabatan->value) ?? collect())
+                    ->filter(fn ($r) => ! $r->parent_value || $divisi->has($r->parent_value))
+                    ->map(fn ($r) => ['value' => $r->value, 'label' => $r->label, 'divisi' => $divisi->get($r->parent_value)?->label ?? ''])->values();
+            })(),
             'tipeJadwal' => $plain(T::TipeJadwal),
             'durasiLayanan' => collect(config('sdmk.durasi_layanan'))->map(fn ($m) => ['value' => (string) $m, 'label' => "{$m} menit"])->values(),
             'jenisPasien' => $plain(T::JenisPasien),

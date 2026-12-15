@@ -28,6 +28,7 @@ class HealthWorker extends Model
         'status' => StatusSdmk::class,
         'license_status' => StatusIzin::class,
         'ihs_status' => StatusIhs::class,
+        'is_test_data' => 'boolean',
         'str_issued_at' => 'date',
         'str_expires_at' => 'date',
         'str_verified_at' => 'datetime',
@@ -79,20 +80,31 @@ class HealthWorker extends Model
     {
         return $this->belongsTo(User::class, 'str_verified_by');
     }
-    
+
+    /** Identitas wajib (selain NIK, nama, jenis kelamin) sudah diisi. SDMK draf dari pendaftaran ringkas = false. */
+    public function identitasLengkap(): bool
+    {
+        foreach (['tanggal_lahir', 'nomor_hp', 'alamat_lengkap', 'village_code', 'nama_kontak_darurat', 'nomor_hp_kontak_darurat'] as $k) {
+            if (blank($this->{$k})) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /** Nama tampilan: gelar depan + nama + gelar belakang. */
     public function displayName(): string
     {
-        $name = trim(($this->gelar_depan ? $this->gelar_depan . ' ' : '') . $this->nama_lengkap);
+        $name = trim(($this->gelar_depan ? $this->gelar_depan.' ' : '').$this->nama_lengkap);
 
-        return $this->gelar_belakang ? $name . ', ' . $this->gelar_belakang : $name;
+        return $this->gelar_belakang ? $name.', '.$this->gelar_belakang : $name;
     }
 
     /** Pencarian: nama, kode SDMK, nomor STR. NIK sengaja tidak dicari dengan LIKE. */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . addcslashes($term, '%_\\') . '%';
+        $like = '%'.addcslashes($term, '%_\\').'%';
 
         return $query->where(function (Builder $q) use ($like, $term) {
             $q->where('nama_lengkap', 'like', $like)

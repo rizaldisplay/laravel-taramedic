@@ -15,12 +15,12 @@ class AppointmentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
+        return $user->hasRole(...UserRole::klinis(), ...[UserRole::Pendaftaran]);
     }
 
     public function create(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Perawat);
+        return $user->hasRole(...UserRole::pendaftar());
     }
 
     public function cancel(User $user, Appointment $appointment): bool

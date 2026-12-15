@@ -14,7 +14,7 @@ class ReferralPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
+        return $user->hasRole(...UserRole::klinis(), ...[UserRole::Pendaftaran]);
     }
 
     public function view(User $user, Referral $referral): bool

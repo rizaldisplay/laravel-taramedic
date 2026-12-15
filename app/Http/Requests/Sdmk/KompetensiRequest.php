@@ -11,7 +11,7 @@ class KompetensiRequest extends SdmkRequest
             'penyelenggara' => ['required', 'string', 'max:255'],
             'tanggalPeroleh' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'berlakuHingga' => ['nullable', 'date_format:Y-m-d', 'after:tanggalPeroleh'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . config('sdmk.max_file_kb')],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.config('sdmk.max_file_kb')],
         ];
     }
 

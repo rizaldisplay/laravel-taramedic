@@ -17,8 +17,7 @@ class SdmkIntegrationController extends Controller
     public function __construct(
         private readonly SdmkIntegrationService $integration,
         private readonly SdmkService $sdmk,
-    ) {
-    }
+    ) {}
 
     /** PUT /sdmk/{sdmk}/integrasi  (hanya mapping lokal) */
     public function save(IntegrasiRequest $request, HealthWorker $sdmk): JsonResponse
@@ -39,6 +38,15 @@ class SdmkIntegrationController extends Controller
     public function verify(Request $request, HealthWorker $sdmk): JsonResponse
     {
         Gate::authorize('update', $sdmk);
+
+        // SDMK draf (pendaftaran ringkas) belum punya identitas lengkap untuk Practitioner SATUSEHAT.
+        if (! $sdmk->identitasLengkap()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lengkapi identitas SDMK (tanggal lahir, alamat, nomor HP, kontak darurat) sebelum sinkron ke SATUSEHAT.',
+                'error_code' => 'identitas_belum_lengkap',
+            ], 422);
+        }
 
         $this->integration->verify($sdmk, $request->user()?->id);
 

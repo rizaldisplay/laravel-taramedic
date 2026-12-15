@@ -10,11 +10,11 @@ class MasterKlinisPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
+        return $user->hasRole(...UserRole::klinis(), ...[UserRole::Pendaftaran, UserRole::Kasir]);
     }
 
     public function manage(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin);
+        return $user->hasRole(...UserRole::pengelola());
     }
 }

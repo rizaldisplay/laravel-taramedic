@@ -4,6 +4,7 @@ namespace App\Http\Requests\Lokasi;
 
 use App\Enums\Masterdata\Lokasi\StatusLokasi;
 use App\Enums\Masterdata\Lokasi\TipeLokasi;
+use App\Models\ServiceLocation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,7 @@ class ListLokasiRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('viewAny', ServiceLocation::class) ?? false;
     }
 
     public function rules(): array

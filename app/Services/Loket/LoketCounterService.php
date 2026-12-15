@@ -75,7 +75,7 @@ final class LoketCounterService
         $kodeDipakai = Counter::where('code', $data->code)->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))->exists();
 
         return $kodeDipakai
-            ? new LoketConflictException('kode', 'Kode sudah digunakan.')
+            ? new LoketConflictException('code', 'Kode sudah digunakan.')
             : new LoketConflictException('nama', 'Nama sudah digunakan.');
     }
 }

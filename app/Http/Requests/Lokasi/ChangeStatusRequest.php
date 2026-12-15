@@ -10,7 +10,9 @@ class ChangeStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $lokasi = $this->route('lokasi');
+
+        return $lokasi !== null && ($this->user()?->can('update', $lokasi) ?? false);
     }
 
     public function rules(): array

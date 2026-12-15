@@ -2,11 +2,8 @@
 
 namespace App\Providers;
 
-use App\Events\UnitPoliChanged;
-use App\Listeners\LogUnitPoliChange;
 use App\Models\Poli;
 use App\Policies\UnitPoliPolicy;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +13,6 @@ class UnitPoliServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Poli::class, UnitPoliPolicy::class);
-        Event::listen(UnitPoliChanged::class, LogUnitPoliChange::class);
+        // LogUnitPoliChange ditemukan otomatis (event discovery); mendaftarkannya di sini membuat audit tercatat dua kali.
     }
 }

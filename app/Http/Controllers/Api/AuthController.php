@@ -9,6 +9,7 @@ use App\Models\RefreshToken;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Support\Perangkat\IdentitasPerangkat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -35,10 +36,23 @@ class AuthController extends Controller
 
         // 1. Validasi Kredensial Pengguna
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            // Hanya akun yang ada yang dicatat; username yang diketik tidak disimpan.
+            if ($user) {
+                AuditLogService::record($user->id, 'auth.login_failed', 'Login gagal: password salah', $request, $this->jejakPerangkat($request));
+            }
+
             return response()->json([
                 'status' => false,
                 'message' => 'Username atau password salah',
             ], 401);
+        }
+
+        if (! $user->isActive()) {
+            return $this->akunNonaktif();
+        }
+
+        if ($this->perangkatDiblokir($user, $request)) {
+            return $this->tolakPerangkatDiblokir($user, $request);
         }
 
         // 2. Cek Status 2FA Pengguna
@@ -95,14 +109,16 @@ class AuthController extends Controller
         $this->trackDevice($user, $request);
 
         // Generasi Access Token (JWT) & Refresh Token
-        $accessToken = JWTAuth::fromUser($user);
-        $refreshToken = $this->generateRefreshToken($user, $request);
+        $deviceId = IdentitasPerangkat::id($request);
+        $accessToken = $this->accessToken($user, $deviceId);
+        $refreshToken = $this->generateRefreshToken($user, $request, $deviceId);
 
         AuditLogService::record(
             $user->id,
             'auth.login_success',
-            'User berhasil login (Tanpa 2FA)',
-            $request
+            'Login berhasil',
+            $request,
+            $this->jejakPerangkat($request, ['metode' => 'password'])
         );
 
         // Menggunakan helper respondWithTokens yang sudah Anda buat
@@ -130,6 +146,7 @@ class AuthController extends Controller
         if (! $otpRecord || ! Hash::check($request->otp, $otpRecord->otp)) {
             if ($otpRecord) {
                 $otpRecord->increment('attempts');
+                AuditLogService::record($otpRecord->user_id, 'auth.otp_failed', 'Login gagal: kode OTP salah', $request, $this->jejakPerangkat($request));
 
                 // Terlalu banyak salah: OTP hangus, user harus login ulang
                 if ($otpRecord->attempts >= self::OTP_MAX_ATTEMPTS) {
@@ -153,12 +170,24 @@ class AuthController extends Controller
 
         $user = User::find($request->user_id);
 
+        // Akun bisa dinonaktifkan di antara login dan verifikasi OTP.
+        if (! $user->isActive()) {
+            return $this->akunNonaktif();
+        }
+
+        if ($this->perangkatDiblokir($user, $request)) {
+            return $this->tolakPerangkatDiblokir($user, $request);
+        }
+
         // Track Perangkat Pengguna
         $this->trackDevice($user, $request);
 
         // Generasi Access Token (JWT) & Refresh Token
-        $accessToken = JWTAuth::fromUser($user);
-        $refreshToken = $this->generateRefreshToken($user, $request);
+        $deviceId = IdentitasPerangkat::id($request);
+        $accessToken = $this->accessToken($user, $deviceId);
+        $refreshToken = $this->generateRefreshToken($user, $request, $deviceId);
+
+        AuditLogService::record($user->id, 'auth.login_success', 'Login berhasil (verifikasi OTP)', $request, $this->jejakPerangkat($request, ['metode' => 'otp']));
 
         return $this->respondWithTokens($accessToken, $refreshToken->token, $user);
     }
@@ -184,13 +213,23 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // Token Rotation: Invalidate token lama
-        $tokenRecord->update(['is_revoked' => true]);
-
-        // Buat pasangan token baru
         $user = $tokenRecord->user;
-        $newAccessToken = JWTAuth::fromUser($user);
-        $newRefreshToken = $this->generateRefreshToken($user, $request);
+
+        if (! $user->isActive()) {
+            $tokenRecord->update(['is_revoked' => true]);
+
+            return $this->akunNonaktif();
+        }
+
+        // Rotasi: perangkat mengikuti token lama (IP/user agent bisa berubah di tengah sesi).
+        // Token baru dibuat lebih dulu agar access token lama tidak sempat dianggap sesi berakhir.
+        $deviceId = $tokenRecord->device_id;
+        $newAccessToken = $this->accessToken($user, $deviceId);
+        $newRefreshToken = $this->generateRefreshToken($user, $request, $deviceId);
+        $tokenRecord->update(['is_revoked' => true, 'last_used_at' => now()]);
+
+        TrustedDevice::query()->where('user_id', $user->id)->where('device_id', $deviceId)
+            ->update(['last_active_at' => now(), 'ip_address' => (string) $request->ip()]);
 
         return $this->respondWithTokens($newAccessToken, $newRefreshToken->token, $user);
     }
@@ -233,6 +272,47 @@ class AuthController extends Controller
     /**
      * Helper: Format Output JSON Token
      */
+    /** Access token membawa klaim `did` agar EnsureSessionActive bisa mengakhiri sesi per perangkat. */
+    protected function accessToken(User $user, string $deviceId): string
+    {
+        return JWTAuth::claims(['did' => $deviceId])->fromUser($user);
+    }
+
+    protected function perangkatDiblokir(User $user, Request $request): bool
+    {
+        return TrustedDevice::query()
+            ->where('user_id', $user->id)
+            ->where('device_id', IdentitasPerangkat::id($request))
+            ->where('is_trusted', false)
+            ->exists();
+    }
+
+    protected function tolakPerangkatDiblokir(User $user, Request $request)
+    {
+        AuditLogService::record($user->id, 'auth.login_blocked', 'Login ditolak: perangkat diblokir', $request, $this->jejakPerangkat($request));
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Perangkat ini diblokir untuk akun Anda. Hubungi administrator.',
+            'error_code' => 'perangkat_diblokir',
+        ], 403);
+    }
+
+    /** Payload audit login: sidik perangkat (bukan device_id asli). */
+    protected function jejakPerangkat(Request $request, array $tambahan = []): array
+    {
+        return ['perangkat' => IdentitasPerangkat::sidik(IdentitasPerangkat::id($request))] + $tambahan;
+    }
+
+    protected function akunNonaktif()
+    {
+        return response()->json([
+            'status' => false,
+            'message' => 'Akun Anda telah dinonaktifkan. Hubungi administrator.',
+            'error_code' => 'akun_nonaktif',
+        ], 403);
+    }
+
     protected function respondWithTokens($accessToken, $refreshToken, $user)
     {
         return response()->json([
@@ -271,33 +351,27 @@ class AuthController extends Controller
      */
     protected function trackDevice(User $user, Request $request): TrustedDevice
     {
-        // Parameter device_id dikirim via Header atau Body (misal: UUID device dari mobile app/frontend)
-        $deviceId = $request->header('X-Device-Id') ?? md5($request->userAgent().$request->ip());
-        $deviceName = $request->header('X-Device-Name') ?? $request->userAgent();
+        // is_trusted hanya diisi saat perangkat baru: perangkat yang diblokir admin tetap diblokir.
+        $device = TrustedDevice::firstOrNew([
+            'user_id' => $user->id,
+            'device_id' => IdentitasPerangkat::id($request),
+        ], ['is_trusted' => true]);
 
-        return TrustedDevice::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'device_id' => $deviceId,
-            ],
-            [
-                'device_name' => Str::limit($deviceName, 100),
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'is_trusted' => true,
-                'last_active_at' => now(),
-            ]
-        );
+        $device->fill([
+            'device_name' => IdentitasPerangkat::nama($request),
+            'ip_address' => (string) $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'last_active_at' => now(),
+        ])->save();
+
+        return $device;
     }
 
     /**
      * Helper: Simpan Refresh Token Baru di DB
      */
-    protected function generateRefreshToken(User $user, Request $request): RefreshToken
+    protected function generateRefreshToken(User $user, Request $request, string $deviceId): RefreshToken
     {
-        // Ambil device_id dengan logika yang sama dengan trackDevice()
-        $deviceId = $request->header('X-Device-Id') ?? md5($request->userAgent().$request->ip());
-
         return RefreshToken::create([
             'user_id' => $user->id,
             'token' => Str::random(80),

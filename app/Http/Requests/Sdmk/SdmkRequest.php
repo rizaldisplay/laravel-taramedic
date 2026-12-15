@@ -2,18 +2,24 @@
 
 namespace App\Http\Requests\Sdmk;
 
+use App\Models\HealthWorker;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Dasar semua request SDMK: pesan validasi Bahasa Indonesia. Otorisasi lewat Policy di controller. */
+/**
+ * Dasar semua request SDMK: pesan validasi Bahasa Indonesia.
+ * Otorisasi lewat Policy: default = boleh mengubah SDMK (Superadmin/Admin Sistem), sehingga akun tanpa hak
+ * mendapat 403 sebelum validasi. Request baca (daftar) menimpa authorize(). Controller tetap memanggil Gate per objek.
+ */
 abstract class SdmkRequest extends FormRequest
 {
     protected const REGEX_HP = '/^(\+62|62|0)8\d{8,12}$/';
+
     protected const REGEX_JAM = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
-    // public function authorize(): bool
-    // {
-    //     return true;
-    // }
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->can('create', HealthWorker::class);
+    }
 
     /** Nilai string kosong dianggap null (frontend mengirim null, tetapi multipart mengirim ""). */
     protected function prepareForValidation(): void

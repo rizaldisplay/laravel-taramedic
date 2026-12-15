@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Loket;
 
 use App\Enums\Masterdata\Loket\StatusLoket;
+use App\Models\Counter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,9 @@ class ChangeLoketStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $loket = $this->route('loket');
+
+        return $loket instanceof Counter && ($this->user()?->can('update', $loket) ?? false);
     }
 
     public function rules(): array

@@ -6,7 +6,7 @@ class FotoRequest extends SdmkRequest
 {
     public function rules(): array
     {
-        return ['foto' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:' . config('sdmk.max_file_kb')]];
+        return ['foto' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:'.config('sdmk.max_file_kb')]];
     }
 
     public function attributes(): array

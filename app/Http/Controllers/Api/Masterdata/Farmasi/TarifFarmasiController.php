@@ -4,17 +4,21 @@ namespace App\Http\Controllers\Api\Masterdata\Farmasi;
 
 use App\Enums\Farmasi\StatusTarifFarmasi;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Farmasi\ImportFarmasiRequest;
 use App\Http\Requests\Farmasi\ListMasterFarmasiRequest;
 use App\Http\Requests\Farmasi\SaveTarifFarmasiRequest;
 use App\Http\Resources\Farmasi\RiwayatTarifFarmasiResource;
 use App\Http\Resources\Farmasi\TarifFarmasiResource;
 use App\Models\DrugPrice;
 use App\Models\PharmacyReference;
+use App\Services\AuditLogService;
+use App\Services\Farmasi\ImporEksporFarmasiService;
 use App\Services\Farmasi\TarifFarmasiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TarifFarmasiController extends Controller
 {
@@ -63,5 +67,26 @@ class TarifFarmasiController extends Controller
         $tarif = $this->service->status($tarif, $status, $request->user()?->id);
 
         return response()->json(['message' => 'Status tarif: '.$status->value.'.', 'data' => new TarifFarmasiResource($tarif)]);
+    }
+
+    /** POST /master-farmasi/tarif/import { rows: [...] } maks 500 baris */
+    public function import(ImportFarmasiRequest $request, ImporEksporFarmasiService $impor): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Impor selesai.',
+            'data' => $impor->imporTarif($request->rows(), $request->user()?->id),
+        ]);
+    }
+
+    /** GET /master-farmasi/tarif/ekspor?q=&penjamin=&status= -> CSV, kolom = template impor */
+    public function ekspor(ListMasterFarmasiRequest $request, ImporEksporFarmasiService $ekspor): StreamedResponse
+    {
+        AuditLogService::record($request->user()?->id, 'farmasi.tarif.export', 'Ekspor CSV tarif obat', null, []);
+
+        return $ekspor->eksporTarif([
+            'q' => $request->term(),
+            'penjamin' => $request->validated('penjamin'),
+            'status' => $request->validated('status'),
+        ]);
     }
 }

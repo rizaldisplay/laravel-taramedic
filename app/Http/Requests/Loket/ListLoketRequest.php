@@ -4,6 +4,7 @@ namespace App\Http\Requests\Loket;
 
 use App\Enums\Masterdata\Loket\StatusLoket;
 use App\Enums\Masterdata\Loket\TipeLoket;
+use App\Models\Counter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,7 @@ class ListLoketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('viewAny', Counter::class) ?? false;
     }
 
     public function rules(): array

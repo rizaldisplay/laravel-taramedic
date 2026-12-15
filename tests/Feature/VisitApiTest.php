@@ -157,3 +157,20 @@ it('menolak pasien tidak aktif, enum asing, dan loket tidak aktif', function () 
 
     expect(Visit::query()->count())->toBe(0);
 });
+
+it('menolak pendaftaran bila kuota harian unit sudah penuh (kunjungan batal tidak dihitung)', function () {
+    $f = visitFixture();
+    $token = visitToken();
+    DB::table('polis')->where('id', $f['poli'])->update(['kuota_harian' => 1]);
+
+    $lain = Patient::query()->create([...$f['patient']->only([
+        'jenis_identitas', 'tanggal_lahir', 'jenis_kelamin', 'alamat_lengkap', 'province_code', 'regency_code', 'district_code', 'village_code',
+    ]), 'nomor_rm' => 'RM00000002', 'nik' => '3201010101000002', 'nama_lengkap' => 'Pasien Kedua', 'nomor_hp' => '081200000002']);
+
+    $this->withToken($token)->postJson('/api/visits', visitPayload($f))->assertCreated();
+    $this->withToken($token)->postJson('/api/visits', visitPayload($f, ['patientId' => $lain->id]))
+        ->assertUnprocessable()->assertJsonValidationErrors(['poliId']);
+
+    Visit::query()->update(['status' => 'Batal']);
+    $this->withToken($token)->postJson('/api/visits', visitPayload($f, ['patientId' => $lain->id]))->assertCreated();
+});

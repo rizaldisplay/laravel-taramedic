@@ -6,6 +6,7 @@ use App\Models\DrugPrice;
 use App\Models\DrugProduct;
 use App\Models\PharmacyReference;
 use App\Models\User;
+use App\Services\Farmasi\ImporEksporFarmasiService;
 use Database\Seeders\FarmasiMasterSeeder;
 
 /**
@@ -272,4 +273,108 @@ it('seeder aman dijalankan ulang', function () {
 
     expect(PharmacyReference::count())->toBe($n)
         ->and(PharmacyReference::where('kode', 'PO')->value('nama'))->toBe('Per Oral (diubah)');
+});
+
+it('impor & ekspor produk: wajib login dan hak kelola', function () {
+    $this->postJson('/api/master-farmasi/produk/import', ['rows' => [['nama_produk' => 'X']]])->assertUnauthorized();
+    $this->getJson('/api/master-farmasi/produk/ekspor')->assertUnauthorized();
+    $this->postJson('/api/master-farmasi/tarif/import', ['rows' => [['kode_obat' => 'X']]])->assertUnauthorized();
+
+    $dokter = mfToken(UserRole::Dokter);
+    $this->withToken($dokter)->postJson('/api/master-farmasi/produk/import', ['rows' => [['nama_produk' => 'X']]])->assertForbidden();
+    $this->withToken($dokter)->postJson('/api/master-farmasi/tarif/import', ['rows' => [['kode_obat' => 'X']]])->assertForbidden();
+    $this->withToken($dokter)->get('/api/master-farmasi/produk/ekspor')->assertOk(); // baca boleh
+});
+
+it('impor produk: upsert per kode lokal, sel kosong tidak menimpa, baris gagal dilaporkan', function () {
+    $token = mfToken();
+    $this->seed(FarmasiMasterSeeder::class);
+    $mfr = $this->withToken($token)->postJson('/api/master-farmasi/produsen', ['nama' => 'Kimia Farma'])->json('data.kode');
+
+    $this->withToken($token)->postJson('/api/master-farmasi/produk/import', ['rows' => []])->assertUnprocessable();
+    $this->withToken($token)->postJson('/api/master-farmasi/produk/import', ['kelas' => 'Lain', 'rows' => [['nama_produk' => 'X']]])
+        ->assertUnprocessable()->assertJsonValidationErrors('kelas');
+
+    $baris = fn (array $o) => [
+        'kode_lokal' => 'obt-0100', 'kode_kfa' => '93000123', 'nama_produk' => 'Paracetamol 500 mg Tablet',
+        'nama_generik' => 'Paracetamol', 'kekuatan' => '500', 'satuan_kekuatan' => 'mg', 'bentuk_sediaan' => 'Tablet',
+        'golongan' => 'Obat Bebas', 'produsen' => $mfr, 'status_formularium' => 'Non-Formularium',
+        'satuan_dasar' => 'Tablet', 'rute' => 'PO|Intravena', ...$o,
+    ];
+
+    $h = $this->withToken($token)->postJson('/api/master-farmasi/produk/import', ['rows' => [
+        ['baris' => 2, ...$baris([])],
+        ['baris' => 3, ...$baris(['kode_lokal' => 'OBT-0101', 'kode_kfa' => '123'])],
+        ['baris' => 4, ...$baris(['kode_lokal' => 'OBT-0102', 'kode_kfa' => '', 'produsen' => 'Tidak Ada'])],
+        ['baris' => 5, ...$baris(['kode_lokal' => 'OBT-0103', 'kode_kfa' => '', 'rute' => 'Rektal'])],
+        ['baris' => 6, 'kode_lokal' => '', 'nama_produk' => 'Kasa Steril', 'nama_generik' => 'Kasa', 'kekuatan' => '1',
+            'satuan_kekuatan' => 'g', 'bentuk_sediaan' => 'Lembar', 'satuan_dasar' => 'Pcs'],
+    ]])->assertOk()->json('data');
+
+    expect($h['dibuat'])->toBe(2)
+        ->and(collect($h['gagal'])->pluck('baris')->all())->toBe([3, 4, 5])
+        ->and($h['gagal'][0]['pesan'])->toContain('KFA');
+
+    $p = DrugProduct::where('kode_lokal', 'OBT-0100')->first();
+    expect($p->formulary_status->value)->toBe('Non-formularium')
+        ->and($p->manufacturer)->toBe('Kimia Farma')
+        ->and($p->routes)->toBe([['kode' => 'PO', 'label' => 'Oral'], ['kode' => 'IV', 'label' => 'Intravena']]);
+    // Kelas bawaan (tanpa kolom kelas) mengikuti grup tombol; kode lokal kosong = otomatis.
+    expect(DrugProduct::where('name', 'Kasa Steril')->value('kelas'))->toBe('Obat');
+
+    // Baris kedua: hanya merek & status diisi -> kolom lain tetap; impor ulang tanpa perubahan = tidakBerubah.
+    $h2 = $this->withToken($token)->postJson('/api/master-farmasi/produk/import', ['kelas' => 'BMHP', 'rows' => [
+        ['kode_lokal' => 'OBT-0100', 'merek' => 'Sanmol', 'status' => 'diarsipkan'],
+        ['kode_lokal' => 'OBT-0100'],
+    ]])->assertOk()->json('data');
+    expect($h2)->toMatchArray(['dibuat' => 0, 'diperbarui' => 1, 'tidakBerubah' => 1]);
+    $p->refresh();
+    expect($p->brand_name)->toBe('Sanmol')->and($p->is_active)->toBeFalse()->and($p->kfa_code)->toBe('93000123');
+});
+
+it('ekspor produk: CSV per kelompok dengan kolom template dan pelindung formula', function () {
+    $token = mfToken();
+    $this->withToken($token)->postJson('/api/master-farmasi/produk', mfProduk(['nama' => '=HYPERLINK("x")']));
+    $this->withToken($token)->postJson('/api/master-farmasi/produk', mfProduk(['kfaCode' => null, 'kelas' => 'BMHP', 'nama' => 'Kasa Steril']));
+
+    $csv = $this->withToken($token)->get('/api/master-farmasi/produk/ekspor?kelompok=obat')->assertOk()->streamedContent();
+    $baris = array_values(array_filter(explode("\n", trim(substr($csv, 3)))));
+    expect($baris[0])->toBe(implode(',', ImporEksporFarmasiService::KOLOM_PRODUK))
+        ->and(count($baris))->toBe(2)
+        ->and($baris[1])->toContain("'=HYPERLINK")->toContain('Oral');
+
+    $bmhp = $this->withToken($token)->get('/api/master-farmasi/produk/ekspor?kelompok=bmhp')->streamedContent();
+    expect($bmhp)->toContain('Kasa Steril')->not->toContain('HYPERLINK');
+});
+
+it('impor & ekspor tarif: kunci produk+penjamin+satuan+mulai, tumpang tindih dilaporkan', function () {
+    $token = mfToken(UserRole::Farmasi);
+    $this->withToken($token)->postJson('/api/master-farmasi/produk', mfProduk());
+
+    $h = $this->withToken($token)->postJson('/api/master-farmasi/tarif/import', ['rows' => [
+        ['baris' => 2, 'kode_obat' => 'obt-0001', 'penjamin' => 'umum', 'satuan' => 'Tablet', 'tarif' => 'Rp 1.500', 'pajak_persen' => '11', 'jenis_pajak' => 'PPN 11%', 'berlaku_mulai' => '01/01/2026'],
+        ['baris' => 3, 'kode_obat' => 'OBT-0001', 'penjamin' => 'BPJS', 'tarif' => '1200', 'berlaku_mulai' => '2026-01-01'],
+        ['baris' => 4, 'kode_obat' => 'OBT-0001', 'penjamin' => 'Umum', 'satuan' => 'Tablet', 'tarif' => '1700', 'berlaku_mulai' => '2026-06-01'],
+        ['baris' => 5, 'kode_obat' => 'OBT-9999', 'penjamin' => 'Umum', 'tarif' => '1'],
+        ['baris' => 6, 'kode_obat' => 'OBT-0001', 'penjamin' => 'Perusahaan', 'tarif' => '1'],
+    ]])->assertOk()->json('data');
+
+    expect($h['dibuat'])->toBe(2)
+        ->and(collect($h['gagal'])->pluck('baris')->all())->toBe([4, 5, 6])
+        ->and($h['gagal'][0]['pesan'])->toContain('Bertabrakan');
+    $umum = DrugPrice::where('penjamin', 'Umum')->first();
+    expect((int) $umum->tarif)->toBe(1500)->and($umum->jenis_pajak)->toBe('ppn')
+        ->and(DrugPrice::where('penjamin', 'BPJS Kesehatan')->value('satuan'))->toBe('Tablet'); // satuan dasar bawaan
+
+    // Baris dengan kunci sama -> ubah tarif (tercatat di riwayat), bukan tarif baru.
+    $h2 = $this->withToken($token)->postJson('/api/master-farmasi/tarif/import', ['rows' => [
+        ['kode_obat' => 'OBT-0001', 'penjamin' => 'Umum', 'satuan' => 'tablet', 'tarif' => '1600', 'berlaku_mulai' => '2026-01-01'],
+    ]])->json('data');
+    expect($h2)->toMatchArray(['dibuat' => 0, 'diperbarui' => 1])
+        ->and((int) $umum->fresh()->tarif)->toBe(1600)
+        ->and(DrugPrice::count())->toBe(2);
+
+    $csv = $this->withToken($token)->get('/api/master-farmasi/tarif/ekspor?penjamin=Umum')->assertOk()->streamedContent();
+    expect($csv)->toContain(implode(',', ImporEksporFarmasiService::KOLOM_TARIF))
+        ->toContain('OBT-0001')->toContain('1600')->not->toContain('BPJS');
 });

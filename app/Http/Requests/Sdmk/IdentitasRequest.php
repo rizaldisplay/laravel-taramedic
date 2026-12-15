@@ -25,7 +25,7 @@ class IdentitasRequest extends SdmkRequest
             'tanggalLahir' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:1900-01-01'],
             'jenisKelamin' => ['required', Rule::enum(JenisKelamin::class)],
             'kewarganegaraan' => ['required', Rule::in(['WNI', 'WNA'])],
-            'nomorHP' => ['required', 'regex:' . self::REGEX_HP],
+            'nomorHP' => ['required', 'regex:'.self::REGEX_HP],
             'email' => ['nullable', 'email', 'max:255'],
             'alamatLengkap' => ['required', 'string', 'max:500'],
             ...$this->regionRules('provinsi', 'kabupatenKota', 'kecamatan', 'desaKelurahan'),
@@ -34,7 +34,7 @@ class IdentitasRequest extends SdmkRequest
             'kodePos' => ['nullable', 'digits:5'],
             'namaKontakDarurat' => ['required', 'string', 'max:255'],
             'hubunganKontakDarurat' => ['required', Rule::in(config('sdmk.hubungan'))],
-            'nomorHPKontakDarurat' => ['required', 'regex:' . self::REGEX_HP],
+            'nomorHPKontakDarurat' => ['required', 'regex:'.self::REGEX_HP],
         ];
     }
 

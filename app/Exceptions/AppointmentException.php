@@ -18,6 +18,11 @@ class AppointmentException extends RuntimeException
         return new self('Slot ini sudah tidak tersedia. Pilih slot lain.');
     }
 
+    public static function walkInOnly(string $poli): self
+    {
+        return new self("{$poli} hanya melayani pasien walk-in. Ubah mode layanan di Organisasi > Unit & Poli untuk menerima jadwal.", 'poliId');
+    }
+
     public static function duplicate(): self
     {
         return new self('Pasien sudah memiliki jadwal di poli ini pada tanggal tersebut.', 'tanggal');

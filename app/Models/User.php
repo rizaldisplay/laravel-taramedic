@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -24,6 +25,12 @@ use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject; // [BARU] Import interface 
     'role',
     'sdmk_id',
     'two_factor_enabled',
+    'is_active',
+    'profesi',
+    'jabatan',
+    'unit_kerja_id',
+    'nonaktif_at',
+    'nonaktif_by',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements JWTSubject // [BARU] Implementasikan JWTSubject
@@ -60,6 +67,8 @@ class User extends Authenticatable implements JWTSubject // [BARU] Implementasik
             'role' => UserRole::class,
             'phone_verified' => 'boolean',
             'two_factor_enabled' => 'boolean',
+            'is_active' => 'boolean',
+            'nonaktif_at' => 'datetime',
         ];
     }
 
@@ -85,6 +94,18 @@ class User extends Authenticatable implements JWTSubject // [BARU] Implementasik
         $values = array_map(fn (UserRole|string $role) => $role instanceof UserRole ? $role->value : $role, $roles);
 
         return $this->role !== null && in_array($this->role->value, $values, true);
+    }
+
+    /** Akun nonaktif tidak bisa login dan token lamanya ditolak (EnsureAccountActive). Null = data lama = aktif. */
+    public function isActive(): bool
+    {
+        return $this->is_active !== false;
+    }
+
+    /** Penempatan staf: satu unit dari master Unit/Poli (tabel polis). */
+    public function unitKerja(): BelongsTo
+    {
+        return $this->belongsTo(Poli::class, 'unit_kerja_id');
     }
 
     public function createdQueueTickets(): HasMany

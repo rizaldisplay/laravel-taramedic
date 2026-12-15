@@ -16,16 +16,16 @@ class VisitPolicy
 {
     public function create(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Perawat);
+        return $user->hasRole(...UserRole::pendaftar());
     }
 
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
+        return $user->hasRole(...UserRole::klinis(), ...[UserRole::Pendaftaran, UserRole::Kasir]);
     }
 
     public function serve(User $user, ?Visit $visit = null): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat);
+        return $user->hasRole(...UserRole::klinis());
     }
 }

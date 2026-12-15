@@ -4,6 +4,7 @@ namespace App\Actions\Approval;
 
 use App\Enums\Approval\ApprovalStatus;
 use App\Enums\Approval\LogAksi;
+use App\Events\ApprovalRequestResubmitted;
 use App\Exceptions\ApprovalException;
 use App\Models\ApprovalRequest;
 use App\Models\User;
@@ -20,7 +21,7 @@ final class ResubmitApprovalRequest
 
     public function handle(ApprovalRequest $request, User $user, ?string $catatan): ApprovalRequest
     {
-        return DB::transaction(function () use ($request, $user, $catatan) {
+        $request = DB::transaction(function () use ($request, $user, $catatan) {
             /** @var ApprovalRequest $request */
             $request = ApprovalRequest::query()->lockForUpdate()->findOrFail($request->id);
 
@@ -43,5 +44,9 @@ final class ResubmitApprovalRequest
 
             return $request;
         });
+
+        ApprovalRequestResubmitted::dispatch($request);
+
+        return $request;
     }
 }

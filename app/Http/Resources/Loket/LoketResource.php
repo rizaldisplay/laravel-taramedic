@@ -22,6 +22,14 @@ class LoketResource extends JsonResource
             'status' => $this->is_active ? 'Aktif' : 'Nonaktif',
             'poliId' => $this->poli_id,
             'poliNama' => $this->poli?->name,
+            'urutan' => (int) $this->sort_order,
+            // Hanya bila dimuat (papan loket); klien lama mengabaikan field tambahan.
+            'layanan' => $this->whenLoaded('services', fn () => $this->services
+                ->map(fn ($s) => ['id' => $s->id, 'kode' => $s->code, 'nama' => $s->name, 'aktif' => (bool) $s->is_active])->values()),
+            'dipakaiOleh' => $this->whenLoaded('claimedBy', fn () => $this->claimedBy
+                ? ['nama' => $this->claimedBy->name, 'sejak' => $this->claimed_at?->toIso8601String()]
+                : null),
+            'dilayaniHariIni' => $this->when(isset($this->dilayani_hari_ini), fn () => (int) $this->dilayani_hari_ini),
         ];
     }
 }

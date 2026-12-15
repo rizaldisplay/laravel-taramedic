@@ -3,15 +3,18 @@
 namespace App\Http\Requests\UnitPoli;
 
 use App\Enums\Masterdata\UnitPoli\StatusUnit;
+use App\Models\Poli;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ChangeStatusRequest extends FormRequest
 {
-    // public function authorize(): bool
-    // {
-    //     return true;
-    // }
+    public function authorize(): bool
+    {
+        $poli = $this->route('poli');
+
+        return $poli instanceof Poli && ($this->user()?->can('update', $poli) ?? false);
+    }
 
     public function rules(): array
     {

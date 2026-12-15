@@ -27,6 +27,8 @@ Route::prefix('master-farmasi')->group(function () {
 
     Route::get('produk', [ProdukFarmasiController::class, 'index'])->middleware('throttle:120,1');
     Route::post('produk', [ProdukFarmasiController::class, 'store']);
+    Route::get('produk/ekspor', [ProdukFarmasiController::class, 'ekspor'])->middleware('throttle:10,1');
+    Route::post('produk/import', [ProdukFarmasiController::class, 'import'])->name('master-farmasi.produk.import')->middleware('throttle:60,1');
     Route::put('produk/{produk}', [ProdukFarmasiController::class, 'update'])->whereNumber('produk');
     Route::patch('produk/{produk}/status', [ProdukFarmasiController::class, 'status'])->whereNumber('produk');
     Route::post('produk/{produk}/kemasan', [ProdukFarmasiController::class, 'kemasan'])->whereNumber('produk');
@@ -36,6 +38,8 @@ Route::prefix('master-farmasi')->group(function () {
     Route::get('tarif', [TarifFarmasiController::class, 'index'])->middleware('throttle:120,1');
     Route::get('tarif/riwayat', [TarifFarmasiController::class, 'riwayat'])->middleware('throttle:120,1');
     Route::post('tarif', [TarifFarmasiController::class, 'store']);
+    Route::get('tarif/ekspor', [TarifFarmasiController::class, 'ekspor'])->middleware('throttle:10,1');
+    Route::post('tarif/import', [TarifFarmasiController::class, 'import'])->name('master-farmasi.tarif.import')->middleware('throttle:60,1');
     Route::put('tarif/{tarif}', [TarifFarmasiController::class, 'update'])->whereNumber('tarif');
     Route::patch('tarif/{tarif}/status', [TarifFarmasiController::class, 'status'])->whereNumber('tarif');
 });

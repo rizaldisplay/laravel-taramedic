@@ -18,11 +18,11 @@ class SlotRequest extends SdmkRequest
 
         return [
             'hari' => ['required', Rule::enum(Hari::class)],
-            'jamMulai' => ['required', 'regex:' . self::REGEX_JAM],
-            'jamSelesai' => ['required', 'regex:' . self::REGEX_JAM, 'after:jamMulai'],
+            'jamMulai' => ['required', 'regex:'.self::REGEX_JAM],
+            'jamSelesai' => ['required', 'regex:'.self::REGEX_JAM, 'after:jamMulai'],
             'adaIstirahat' => ['required', 'boolean'],
-            'istirahatMulai' => [$istirahat ? 'required' : 'nullable', 'regex:' . self::REGEX_JAM, 'after_or_equal:jamMulai'],
-            'istirahatSelesai' => [$istirahat ? 'required' : 'nullable', 'regex:' . self::REGEX_JAM, 'after:istirahatMulai', 'before_or_equal:jamSelesai'],
+            'istirahatMulai' => [$istirahat ? 'required' : 'nullable', 'regex:'.self::REGEX_JAM, 'after_or_equal:jamMulai'],
+            'istirahatSelesai' => [$istirahat ? 'required' : 'nullable', 'regex:'.self::REGEX_JAM, 'after:istirahatMulai', 'before_or_equal:jamSelesai'],
             'durasiLayanan' => ['required', Rule::in(array_map('strval', config('sdmk.durasi_layanan')))],
             'kuota' => ['required', 'integer', 'min:1', 'max:1000'],
             'kuotaOnline' => ['required', 'integer', 'min:0', 'lte:kuota'],

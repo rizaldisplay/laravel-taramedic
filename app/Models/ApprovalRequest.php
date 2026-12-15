@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\Approval\ApprovalStatus;
 use App\Enums\Approval\JenisDokumen;
 use App\Enums\Approval\TargetType;
-use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -73,7 +72,7 @@ class ApprovalRequest extends Model
     /** Pengajuan yang boleh dilihat: admin semua; selain itu pengaju, penyetuju di tahap mana pun, atau yang pernah bertindak. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->role === UserRole::Admin) {
+        if ($user->role?->canAccessAdmin()) {
             return $query;
         }
 

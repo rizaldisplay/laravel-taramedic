@@ -5,6 +5,7 @@ namespace App\Actions\Approval;
 use App\Enums\Approval\ApprovalStatus;
 use App\Enums\Approval\LogAksi;
 use App\Enums\Approval\StepStatus;
+use App\Events\ApprovalRequestCancelled;
 use App\Exceptions\ApprovalException;
 use App\Models\ApprovalRequest;
 use App\Models\User;
@@ -16,7 +17,7 @@ final class CancelApprovalRequest
 {
     public function handle(ApprovalRequest $request, User $user, ?string $catatan): ApprovalRequest
     {
-        return DB::transaction(function () use ($request, $user, $catatan) {
+        $request = DB::transaction(function () use ($request, $user, $catatan) {
             /** @var ApprovalRequest $request */
             $request = ApprovalRequest::query()->lockForUpdate()->findOrFail($request->id);
 
@@ -36,5 +37,9 @@ final class CancelApprovalRequest
 
             return $request;
         });
+
+        ApprovalRequestCancelled::dispatch($request);
+
+        return $request;
     }
 }

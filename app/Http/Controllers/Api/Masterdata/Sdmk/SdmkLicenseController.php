@@ -22,8 +22,7 @@ class SdmkLicenseController extends Controller
     public function __construct(
         private readonly SdmkLicenseService $licenses,
         private readonly SdmkService $sdmk,
-    ) {
-    }
+    ) {}
 
     /** PUT /sdmk/{sdmk}/str */
     public function saveStr(StrRequest $request, HealthWorker $sdmk): JsonResponse

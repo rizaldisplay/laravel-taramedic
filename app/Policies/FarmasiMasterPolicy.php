@@ -13,11 +13,11 @@ class FarmasiMasterPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat, UserRole::Farmasi);
+        return $user->hasRole(...UserRole::klinis(), ...[UserRole::Farmasi, UserRole::Pengadaan, UserRole::Kasir]);
     }
 
     public function manage(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Farmasi);
+        return $user->hasRole(...UserRole::pengelola(), ...[UserRole::Farmasi]);
     }
 }

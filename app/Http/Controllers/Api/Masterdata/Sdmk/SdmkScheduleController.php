@@ -22,8 +22,7 @@ class SdmkScheduleController extends Controller
     public function __construct(
         private readonly SdmkScheduleService $schedule,
         private readonly SdmkService $sdmk,
-    ) {
-    }
+    ) {}
 
     public function storePenempatan(PenempatanRequest $request, HealthWorker $sdmk): JsonResponse
     {

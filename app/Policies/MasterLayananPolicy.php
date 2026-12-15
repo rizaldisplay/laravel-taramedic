@@ -10,11 +10,11 @@ class MasterLayananPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Dokter, UserRole::Perawat, UserRole::Farmasi);
+        return $user->role !== null;
     }
 
     public function manage(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin);
+        return $user->hasRole(...UserRole::pengelola());
     }
 }

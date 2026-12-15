@@ -16,7 +16,7 @@ final class Mask
             return str_repeat('•', $length);
         }
 
-        return mb_substr($value, 0, 4) . str_repeat('•', $length - 8) . mb_substr($value, -4);
+        return mb_substr($value, 0, 4).str_repeat('•', $length - 8).mb_substr($value, -4);
     }
 
     /** Nomor HP: 4 digit awal terlihat. "081512345678" -> "0815••••••••" */
@@ -31,6 +31,6 @@ final class Mask
             return str_repeat('•', $length);
         }
 
-        return mb_substr($value, 0, 4) . str_repeat('•', $length - 4);
+        return mb_substr($value, 0, 4).str_repeat('•', $length - 4);
     }
 }

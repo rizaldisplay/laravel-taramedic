@@ -23,8 +23,7 @@ final class LokasiPelayananService
         private readonly CreateLokasiAction $createAction,
         private readonly UpdateLokasiAction $updateAction,
         private readonly ChangeLokasiStatusAction $statusAction,
-    ) {
-    }
+    ) {}
 
     public function list(?string $search, ?string $status, ?string $tipe, int $page, int $perPage): LengthAwarePaginator
     {

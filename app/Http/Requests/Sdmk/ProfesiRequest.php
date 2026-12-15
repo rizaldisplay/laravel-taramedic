@@ -21,7 +21,7 @@ class ProfesiRequest extends SdmkRequest
             'subSpesialisasi' => ['nullable', 'required_with:spesialisasi', $this->refRule(T::SubSpesialisasi, 'spesialisasi')],
             'tingkatPendidikan' => ['required', $this->refRule(T::TingkatPendidikan)],
             'institusi' => ['nullable', 'string', 'max:255'],
-            'tahunLulus' => ['nullable', 'digits:4', 'integer', 'min:1950', 'max:' . now()->year],
+            'tahunLulus' => ['nullable', 'digits:4', 'integer', 'min:1950', 'max:'.now()->year],
             'status' => ['required', Rule::enum(StatusSdmk::class)],
         ];
     }

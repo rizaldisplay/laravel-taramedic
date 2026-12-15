@@ -4,7 +4,10 @@ use App\Events\QueueDisplayUpdated;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\Display\QueueDisplayConfigController;
+use App\Http\Controllers\Api\InformasiKlinik\InformasiKlinikController;
 use App\Http\Controllers\Api\Pelayanan\PoliRawatJalanController;
+use App\Http\Controllers\Api\Pengaturan\MetodePembayaranController;
+use App\Http\Controllers\Api\PerangkatPublik\PairingPerangkatController;
 use App\Http\Controllers\Api\Persetujuan\AlurPersetujuanController;
 use App\Http\Controllers\Api\Persetujuan\KotakPersetujuanController;
 use App\Http\Controllers\Api\Queue\CounterController;
@@ -42,7 +45,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware(['auth:api'])->group(function () {
 
     // Khusus Admin
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
+    Route::middleware('role:admin,admin_sistem')->prefix('admin')->group(function () {
         Route::get('/dashboard-stats', function () {
             return response()->json(['message' => 'Akses khusus Super Admin']);
         });
@@ -50,7 +53,7 @@ Route::middleware(['auth:api'])->group(function () {
     });
 
     // Akses Dokter & Admin
-    Route::middleware('role:admin,dokter')->prefix('medis')->group(function () {
+    Route::middleware('role:admin,admin_sistem,dokter')->prefix('medis')->group(function () {
         Route::get('/rekam-medis', function () {
             return response()->json(['message' => 'Akses Rekam Medis Pasien']);
         });
@@ -58,7 +61,7 @@ Route::middleware(['auth:api'])->group(function () {
     });
 
     // Akses Pendaftaran
-    Route::middleware('role:admin,perawat')
+    Route::middleware('role:admin,admin_sistem,perawat,pendaftaran')
         ->prefix('pendaftaran')
         ->group(function () {
 
@@ -81,7 +84,7 @@ Route::middleware(['auth:api'])->group(function () {
     });
 
     // Audit Logs (Khusus Admin)
-    Route::middleware('role:admin')->get('/audit-logs', function () {
+    Route::middleware('role:admin,admin_sistem')->get('/audit-logs', function () {
         $logs = AuditLog::with('user:id,name,username')
             ->latest()
             ->paginate(20);
@@ -92,14 +95,32 @@ Route::middleware(['auth:api'])->group(function () {
 });
 
 /* Konfigurasi layar TV: dibaca publik oleh layar, diubah oleh admin */
-Route::get('queue-display/config', [QueueDisplayConfigController::class, 'show'])->middleware('throttle:60,1');
-Route::get('queue-display/board', [QueueDisplayConfigController::class, 'board'])->middleware('throttle:120,1');
+Route::get('queue-display/config', [QueueDisplayConfigController::class, 'show'])->middleware(['throttle:60,1', 'perangkat.publik:display']);
+Route::get('queue-display/board', [QueueDisplayConfigController::class, 'board'])->middleware(['throttle:120,1', 'perangkat.publik:display']);
 // Jadwal praktik dokter hari ini untuk panel layar TV (tanpa data pasien; layar tidak login).
-Route::get('queue-display/doctor-schedule', [QueueDisplayConfigController::class, 'doctorSchedule'])->middleware('throttle:30,1');
+Route::get('queue-display/doctor-schedule', [QueueDisplayConfigController::class, 'doctorSchedule'])->middleware(['throttle:30,1', 'perangkat.publik:display']);
+
+// Gambar QRIS resmi: hanya URL bertanda tangan (dibuat MetodePembayaranService::gambarUrl, 30 menit), tanpa token.
+Route::get('pengaturan/metode-pembayaran/qris', [MetodePembayaranController::class, 'gambar'])
+    ->middleware(['signed', 'throttle:60,1'])->name('pengaturan.metode-pembayaran.qris');
+
+// Identitas klinik + informasi aktif untuk layar antrean / kiosk (publik: perangkat tidak login; tanpa PHI).
+Route::get('informasi-klinik/publik', [InformasiKlinikController::class, 'publik'])->middleware('throttle:30,1');
 
 /* Digunakan Untuk Mendaftar Nomor Antrian Di Kiosk */
 Route::prefix('antrean')->group(function () {
-    Route::post('/daftar', [KioskController::class, 'store']);
+    Route::post('/daftar', [KioskController::class, 'store'])->middleware(['throttle:60,1', 'perangkat.publik:kiosk']);
+});
+
+/*
+ * Pairing perangkat publik (Mesin Antrean / Layar Antrean): publik karena perangkat tidak punya akun staf.
+ * Hanya mengembalikan nama/jenis/unit perangkat; kredensial = cookie HttpOnly. Lihat PairingPerangkatController.
+ */
+Route::prefix('perangkat-publik')->controller(PairingPerangkatController::class)->group(function () {
+    Route::post('aktivasi', 'aktivasi')->middleware('throttle:10,1');
+    Route::post('permintaan', 'permintaan')->middleware('throttle:12,1');
+    Route::get('permintaan/status', 'statusPermintaan')->middleware('throttle:40,1');
+    Route::get('saya', 'saya')->middleware('throttle:30,1');
 });
 
 // ---------------------------------------------------------------------------
@@ -107,11 +128,17 @@ Route::prefix('antrean')->group(function () {
 // ---------------------------------------------------------------------------
 Route::middleware('auth:api')->group(function () {
     Route::get('queue-display/units', [QueueDisplayConfigController::class, 'units']);
-    Route::put('queue-display/config', [QueueDisplayConfigController::class, 'update'])->middleware('role:admin');
+    Route::put('queue-display/config', [QueueDisplayConfigController::class, 'update'])->middleware('role:admin,admin_sistem');
 
     require __DIR__.'/unit-poli.php';
+    require __DIR__.'/master-penjamin.php';
+    require __DIR__.'/informasi-klinik.php';
     require __DIR__.'/lokasi-pelayanan.php';
     require __DIR__.'/loket-counter.php';
+    require __DIR__.'/divisi-jabatan.php';
+    require __DIR__.'/pemasok.php';
+    require __DIR__.'/permintaan-pengadaan.php';
+    require __DIR__.'/pesanan-pembelian.php';
     require __DIR__.'/produk-obat.php';
     require __DIR__.'/tarif-obat.php';
     require __DIR__.'/master-radiologi.php';
@@ -121,6 +148,10 @@ Route::middleware('auth:api')->group(function () {
     require __DIR__.'/master-layanan.php';
     require __DIR__.'/master-laboratorium.php';
     require __DIR__.'/master-farmasi.php';
+    require __DIR__.'/pengguna.php';
+    require __DIR__.'/pengaturan.php';
+    require __DIR__.'/perangkat-pegawai.php';
+    require __DIR__.'/perangkat-publik.php';
 
     /* Digunakan Untuk Mendapatkan Data Antrian dan Mengubah Status Antrian */
     Route::prefix('counter/{counter}')->group(function () {

@@ -5,6 +5,7 @@ namespace App\Services\Sdmk;
 use App\Actions\Masterdata\Sdmk\CreateHealthWorkerAction;
 use App\Actions\Masterdata\Sdmk\UpdateHealthWorkerIdentityAction;
 use App\DTOs\Masterdata\HealthWorkerData;
+use App\Enums\Patient\JenisKelamin;
 use App\Enums\StatusIhs;
 use App\Enums\StatusSdmk;
 use App\Events\SdmkActivityRecorded;
@@ -13,7 +14,6 @@ use App\Models\HealthWorker;
 use App\Models\WorkerActivity;
 use App\Services\RegionService;
 use App\Support\SdmkFiles;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -25,18 +25,7 @@ final class SdmkService
         private readonly CreateHealthWorkerAction $create,
         private readonly UpdateHealthWorkerIdentityAction $updateIdentity,
         private readonly RegionService $regions,
-    ) {
-    }
-
-    public function list(?string $search, ?string $status, int $page, int $perPage): LengthAwarePaginator
-    {
-        return HealthWorker::query()
-            ->with(['placements' => fn ($q) => $q->where('status', 'Aktif')->with('facility')])
-            ->when($search, fn (Builder $q) => $q->search($search))
-            ->when($status && StatusSdmk::tryFrom($status), fn (Builder $q) => $q->where('status', $status))
-            ->orderBy('nama_lengkap')
-            ->paginate($perPage, ['*'], 'page', $page);
-    }
+    ) {}
 
     /** @return array<string, int> */
     public function stats(): array
@@ -54,8 +43,17 @@ final class SdmkService
                     });
             })->count();
 
+        $perJk = HealthWorker::query()->selectRaw('jenis_kelamin, COUNT(*) as jumlah')->groupBy('jenis_kelamin')->pluck('jumlah', 'jenis_kelamin');
+        $laki = (int) ($perJk[JenisKelamin::LakiLaki->value] ?? 0);
+        $perempuan = (int) ($perJk[JenisKelamin::Perempuan->value] ?? 0);
+
         return [
             'total' => $total,
+            'lakiLaki' => $laki,
+            'perempuan' => $perempuan,
+            'belumDiketahui' => max(0, $total - $laki - $perempuan),
+            'dataBelumLengkap' => app(SdmkRosterService::class)->jumlahDraf(),
+            'dataUji' => HealthWorker::where('is_test_data', true)->count(),
             'aktif' => $aktif,
             'tidakAktif' => $total - $aktif,
             'izinSegeraBerakhir' => HealthWorker::where('license_status', 'Akan Berakhir')->count(),
@@ -86,7 +84,7 @@ final class SdmkService
         try {
             return $this->create->execute($data, $this->regionNames($data), $userId);
         } catch (UniqueConstraintViolationException) {
-            throw new SdmkAlreadyExistsException();   // pendaftaran serentak dengan NIK sama
+            throw new SdmkAlreadyExistsException;   // pendaftaran serentak dengan NIK sama
         }
     }
 
@@ -95,7 +93,7 @@ final class SdmkService
         try {
             return $this->updateIdentity->execute($worker, $data, $this->regionNames($data), $userId);
         } catch (UniqueConstraintViolationException) {
-            throw new SdmkAlreadyExistsException();
+            throw new SdmkAlreadyExistsException;
         }
     }
 

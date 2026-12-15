@@ -73,8 +73,15 @@ class SaveTarifFarmasiRequest extends FormRequest
     /** @return array<string, mixed> kolom drug_prices */
     public function toAttributes(): array
     {
-        $v = $this->validated();
+        return self::atributDari($this->validated());
+    }
 
+    /**
+     * @param  array<string, mixed>  $v  data tervalidasi (bentuk payload API)
+     * @return array<string, mixed>
+     */
+    public static function atributDari(array $v): array
+    {
         return [
             'drug_product_id' => (int) $v['produkId'],
             'penjamin' => $v['penjamin'],

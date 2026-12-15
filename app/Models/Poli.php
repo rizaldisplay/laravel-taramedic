@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Masterdata\UnitPoli\JenisUnit;
+use App\Enums\Masterdata\UnitPoli\ModeLayanan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,8 @@ class Poli extends Model
         'is_active' => 'boolean',
         'untuk_antrean' => 'boolean',
         'jenis' => JenisUnit::class,
+        'mode_layanan' => ModeLayanan::class,
+        'kuota_harian' => 'integer',
     ];
 
     public function doctors(): HasMany

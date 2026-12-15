@@ -33,7 +33,7 @@ class SipRequest extends SdmkRequest
             'telepon' => ['nullable', 'regex:/^[0-9+\-() ]{6,30}$/'],
             'emailFasilitas' => ['nullable', 'email', 'max:255'],
             // Validasi isi berkas berdasarkan MIME hasil deteksi server, bukan ekstensi dari pengguna.
-            'dokumen' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . config('sdmk.max_file_kb')],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.config('sdmk.max_file_kb')],
         ];
     }
 

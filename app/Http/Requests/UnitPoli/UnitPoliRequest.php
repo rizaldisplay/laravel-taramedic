@@ -5,16 +5,21 @@ namespace App\Http\Requests\UnitPoli;
 use App\DTOs\Masterdata\UnitPoliData;
 use App\Enums\Masterdata\UnitPoli\JenisUnit;
 use App\Enums\Masterdata\UnitPoli\StatusUnit;
+use App\Models\Poli;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /** POST /unit-poli dan PUT /unit-poli/{poli}. Kunci input = payload frontend (camelCase). */
 class UnitPoliRequest extends FormRequest
 {
-    // public function authorize(): bool
-    // {
-    //     return true; // otorisasi lewat Policy di controller
-    // }
+    public function authorize(): bool
+    {
+        $poli = $this->route('poli');
+
+        return $poli instanceof Poli
+            ? ($this->user()?->can('update', $poli) ?? false)
+            : ($this->user()?->can('create', Poli::class) ?? false);
+    }
 
     protected function prepareForValidation(): void
     {
