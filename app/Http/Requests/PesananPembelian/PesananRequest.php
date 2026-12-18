@@ -3,6 +3,8 @@
 namespace App\Http\Requests\PesananPembelian;
 
 use App\Models\PurchaseOrder;
+use App\Models\Warehouse;
+use App\Rules\GudangAktif;
 use App\Services\Pengadaan\PesananPembelianService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,7 +26,7 @@ class PesananRequest extends FormRequest
     {
         return [
             'pemasokId' => ['required', 'integer'],
-            'gudang' => ['required', 'string', 'max:100'],
+            'gudang' => ['required', 'string', 'max:100', new GudangAktif($this->route('pesanan')?->gudang)],
             'tanggalDiharapkan' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'diskon' => self::UANG,
@@ -75,7 +77,7 @@ class PesananRequest extends FormRequest
 
         return [
             'supplier_id' => (int) $v['pemasokId'],
-            'gudang' => trim($v['gudang']),
+            'gudang' => Warehouse::namaKanonik($v['gudang']),
             'tanggal_diharapkan' => $teks('tanggalDiharapkan'),
             'catatan' => $teks('catatan'),
             'diskon' => $uang($v['diskon']),

@@ -3,6 +3,8 @@
 namespace App\Http\Requests\PenerimaanBarang;
 
 use App\Models\GoodsReceipt;
+use App\Models\Warehouse;
+use App\Rules\GudangAktif;
 use App\Services\Pengadaan\PenerimaanBarangService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -28,7 +30,7 @@ class PenerimaanRequest extends FormRequest
         return [
             'poId' => ['nullable', 'integer'],
             'pemasokId' => [$tanpaPo ? 'required' : 'nullable', 'integer'],
-            'gudang' => ['required', 'string', 'max:100'],
+            'gudang' => ['required', 'string', 'max:100', new GudangAktif($this->route('penerimaan')?->gudang)],
             'tanggalTerima' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'nomorSuratJalan' => ['nullable', 'string', 'max:60'],
             'catatan' => ['nullable', 'string', 'max:1000'],
@@ -82,7 +84,7 @@ class PenerimaanRequest extends FormRequest
         return [
             'purchase_order_id' => isset($v['poId']) ? (int) $v['poId'] : null,
             'supplier_id' => isset($v['pemasokId']) ? (int) $v['pemasokId'] : null,
-            'gudang' => trim($v['gudang']),
+            'gudang' => Warehouse::namaKanonik($v['gudang']),
             'tanggal_terima' => $v['tanggalTerima'],
             'nomor_surat_jalan' => $teks($v, 'nomorSuratJalan'),
             'catatan' => $teks($v, 'catatan'),

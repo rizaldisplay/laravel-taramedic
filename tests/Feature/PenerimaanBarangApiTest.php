@@ -66,6 +66,7 @@ function grbPo(Supplier $pemasok, User $pembuat, array $items, string $status = 
 }
 
 beforeEach(function () {
+    buatGudang();
     $this->admin = grbUser(UserRole::Admin, 'admin_gr');
     $this->pengadaan = grbUser(UserRole::Pengadaan, 'pengadaan_gr');
     $this->farmasi = grbUser(UserRole::Farmasi, 'farmasi_gr');

@@ -24,6 +24,7 @@ class DrugProduct extends Model
         'is_active' => 'boolean',
         'formulary_status' => StatusFormularium::class,
         'synced_at' => 'datetime',
+        'stok_minimum' => 'integer',
     ];
 
     /** Produsen dari master Produsen (kolom teks `manufacturer` tetap disalin untuk endpoint lama). */

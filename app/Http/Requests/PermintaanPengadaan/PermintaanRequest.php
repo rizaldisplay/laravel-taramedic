@@ -4,6 +4,8 @@ namespace App\Http\Requests\PermintaanPengadaan;
 
 use App\Enums\Pengadaan\PrioritasPermintaan;
 use App\Models\ProcurementRequest;
+use App\Models\Warehouse;
+use App\Rules\GudangAktif;
 use App\Services\Pengadaan\PermintaanPengadaanService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,7 +25,7 @@ class PermintaanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gudang' => ['required', 'string', 'max:100'],
+            'gudang' => ['required', 'string', 'max:100', new GudangAktif($this->route('permintaan')?->gudang)],
             'dibutuhkanUntuk' => ['nullable', 'string', 'max:150'],
             'prioritas' => ['required', Rule::enum(PrioritasPermintaan::class)],
             'dibutuhkanPada' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -63,7 +65,7 @@ class PermintaanRequest extends FormRequest
         $teks = fn (string $k) => isset($v[$k]) && trim((string) $v[$k]) !== '' ? trim((string) $v[$k]) : null;
 
         return [
-            'gudang' => trim($v['gudang']),
+            'gudang' => Warehouse::namaKanonik($v['gudang']),
             'dibutuhkan_untuk' => $teks('dibutuhkanUntuk'),
             'prioritas' => $v['prioritas'],
             'dibutuhkan_pada' => $teks('dibutuhkanPada'),

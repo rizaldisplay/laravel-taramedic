@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/** Master gudang aktif untuk test modul pengadaan (form pengadaan hanya menerima gudang aktif). */
+function buatGudang(string ...$nama): void
+{
+    foreach ($nama === [] ? ['Depo Farmasi', 'Depo', 'Gudang Farmasi Utama', 'Gudang Umum'] : $nama as $i => $n) {
+        Warehouse::query()->firstOrCreate(['nama' => $n], ['kode' => 'GT-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT).substr(md5($n), 0, 4), 'tipe' => 'farmasi', 'lokasi' => 'Klinik', 'is_active' => true]);
+    }
 }

@@ -141,6 +141,15 @@ Route::middleware('auth:api')->group(function () {
     require __DIR__.'/pesanan-pembelian.php';
     require __DIR__.'/penerimaan-barang.php';
     require __DIR__.'/retur-pemasok.php';
+    require __DIR__.'/faktur-pemasok.php';
+    require __DIR__.'/pembayaran-pemasok.php';
+    require __DIR__.'/umur-utang-pemasok.php';
+    require __DIR__.'/gudang.php';
+    require __DIR__.'/saldo-batch.php';
+    require __DIR__.'/item-persediaan.php';
+    require __DIR__.'/transaksi-stok.php';
+    require __DIR__.'/alat-reusable.php';
+    require __DIR__.'/dashboard-persediaan.php';
     require __DIR__.'/produk-obat.php';
     require __DIR__.'/tarif-obat.php';
     require __DIR__.'/master-radiologi.php';

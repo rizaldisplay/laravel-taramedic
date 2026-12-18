@@ -60,6 +60,7 @@ function pobFlow(User $admin, string $jenis = 'purchase_order'): void
 }
 
 beforeEach(function () {
+    buatGudang();
     $this->admin = pobUser(UserRole::Admin, 'admin_po');
     $this->pengadaan = pobUser(UserRole::Pengadaan, 'pengadaan_po');
     $this->farmasi = pobUser(UserRole::Farmasi, 'farmasi_po');

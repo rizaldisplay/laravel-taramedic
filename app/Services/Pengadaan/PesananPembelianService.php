@@ -20,6 +20,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Support\Sequence;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -80,15 +81,11 @@ final class PesananPembelianService
             $alurAktif = false;
         }
 
-        $gudang = PurchaseOrder::query()->select('gudang')->distinct()->pluck('gudang')
-            ->merge(ProcurementRequest::query()->select('gudang')->distinct()->pluck('gudang'))
-            ->unique()->sort()->values()->take(30)->all();
-
         return [
             'status' => array_map(fn ($s) => ['value' => $s->value, 'label' => $s->label()], StatusPesanan::cases()),
             'pemasok' => Supplier::query()->where('is_active', true)->orderBy('nama')->get(['id', 'kode', 'nama', 'tempo_hari'])
                 ->map(fn ($s) => ['id' => (string) $s->id, 'kode' => $s->kode, 'nama' => $s->nama, 'tempoHari' => $s->tempo_hari])->all(),
-            'gudang' => $gudang,
+            'gudang' => Warehouse::namaAktif(),
             'permintaanSiap' => $this->permintaanSiap(),
             'alurPersetujuanAktif' => $alurAktif,
         ];

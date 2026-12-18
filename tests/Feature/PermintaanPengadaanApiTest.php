@@ -59,6 +59,7 @@ function prqBody(DrugProduct $p, array $o = []): array
 }
 
 beforeEach(function () {
+    buatGudang();
     $this->admin = prqUser(UserRole::Admin, 'admin_pp');
     $this->farmasi = prqUser(UserRole::Farmasi, 'farmasi_pp');
     $this->pengadaan = prqUser(UserRole::Pengadaan, 'pengadaan_pp');

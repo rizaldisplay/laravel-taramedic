@@ -17,6 +17,7 @@ use App\Models\ApprovalRequest;
 use App\Models\ProcurementRequest;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Support\Sequence;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -81,7 +82,7 @@ final class PermintaanPengadaanService
             'status' => array_map(fn ($s) => ['value' => $s->value, 'label' => $s->label()], StatusPermintaan::cases()),
             'pemasok' => Supplier::query()->where('is_active', true)->orderBy('nama')->get(['id', 'kode', 'nama'])
                 ->map(fn ($s) => ['id' => (string) $s->id, 'kode' => $s->kode, 'nama' => $s->nama])->all(),
-            'gudang' => ProcurementRequest::query()->select('gudang')->groupBy('gudang')->orderBy('gudang')->limit(30)->pluck('gudang')->all(),
+            'gudang' => Warehouse::namaAktif(),
             'alurPersetujuanAktif' => $alurAktif,
         ];
     }

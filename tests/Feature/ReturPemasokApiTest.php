@@ -51,6 +51,7 @@ function rtrSaldo(): int
 }
 
 beforeEach(function () {
+    buatGudang();
     $this->admin = rtrUser(UserRole::Admin, 'admin_rtr');
     $this->pengadaan = rtrUser(UserRole::Pengadaan, 'pengadaan_rtr');
     $this->farmasi = rtrUser(UserRole::Farmasi, 'farmasi_rtr');

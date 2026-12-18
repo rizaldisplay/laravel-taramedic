@@ -8,12 +8,12 @@ use App\Enums\Pengadaan\StatusPesanan;
 use App\Models\DrugProduct;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
-use App\Models\ProcurementRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\StockLedger;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Support\Sequence;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -69,15 +69,10 @@ final class PenerimaanBarangService
     /** @return array{pemasok: list<array<string, mixed>>, gudang: list<string>, poSiap: list<array<string, mixed>>} */
     public function opsi(): array
     {
-        $gudang = GoodsReceipt::query()->select('gudang')->distinct()->pluck('gudang')
-            ->merge(PurchaseOrder::query()->select('gudang')->distinct()->pluck('gudang'))
-            ->merge(ProcurementRequest::query()->select('gudang')->distinct()->pluck('gudang'))
-            ->unique()->sort()->values()->take(30)->all();
-
         return [
             'pemasok' => Supplier::query()->where('is_active', true)->orderBy('nama')->get(['id', 'kode', 'nama'])
                 ->map(fn ($s) => ['id' => (string) $s->id, 'kode' => $s->kode, 'nama' => $s->nama])->all(),
-            'gudang' => $gudang,
+            'gudang' => Warehouse::namaAktif(),
             'poSiap' => $this->poSiap(),
         ];
     }
