@@ -56,6 +56,6 @@ it('menambah, mengubah, menonaktifkan, dan menghapus penjamin dengan aturan mini
     $this->withToken($token)->deleteJson("/api/master-penjamin/{$id}")->assertOk();
 
     expect(Payer::count())->toBe(3)
-        ->and(AuditLog::where('action', 'like', 'payer.%')->pluck('action')->all())
+        ->and(AuditLog::where('action', 'like', 'payer.%')->orderBy('id')->pluck('action')->all())
         ->toBe(['payer.create', 'payer.update', 'payer.deactivate', 'payer.delete']);
 });

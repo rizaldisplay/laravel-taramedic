@@ -139,6 +139,8 @@ Route::middleware('auth:api')->group(function () {
     require __DIR__.'/pemasok.php';
     require __DIR__.'/permintaan-pengadaan.php';
     require __DIR__.'/pesanan-pembelian.php';
+    require __DIR__.'/penerimaan-barang.php';
+    require __DIR__.'/retur-pemasok.php';
     require __DIR__.'/produk-obat.php';
     require __DIR__.'/tarif-obat.php';
     require __DIR__.'/master-radiologi.php';

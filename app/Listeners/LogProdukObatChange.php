@@ -3,16 +3,22 @@
 namespace App\Listeners;
 
 use App\Events\ProdukObatChanged;
-use Illuminate\Support\Facades\Log;
+use App\Services\AuditLogService;
 
+/** Endpoint lama /produk-obat. Master Farmasi (ProdukFarmasiService) mencatat audit sendiri. */
 class LogProdukObatChange
 {
     public function handle(ProdukObatChanged $event): void
     {
-        Log::info('Produk obat ' . $event->aksi, [
-            'drug_product_id' => $event->produk->id,
+        $aksi = match ($event->aksi) {
+            'dibuat' => 'create',
+            'diubah' => 'update',
+            default => 'status',
+        };
+
+        AuditLogService::record($event->userId, 'farmasi.produk.'.$aksi, 'Produk obat '.$event->aksi, null, [
+            'id' => $event->produk->id,
             'kfa_code' => $event->produk->kfa_code,
-            'user_id' => $event->userId,
-        ]);
+        ], $event->produk);
     }
 }

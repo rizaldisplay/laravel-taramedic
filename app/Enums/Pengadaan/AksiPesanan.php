@@ -13,6 +13,7 @@ enum AksiPesanan: string
     case Disetujui = 'disetujui';
     case Ditolak = 'ditolak';
     case Ditutup = 'ditutup';
+    case Diterima = 'diterima';     // catatan = nomor penerimaan (GR)
 
     public function label(): string
     {
@@ -25,6 +26,7 @@ enum AksiPesanan: string
             self::Disetujui => 'PO disetujui',
             self::Ditolak => 'PO ditolak',
             self::Ditutup => 'PO ditutup',
+            self::Diterima => 'Barang diterima',
         };
     }
 }

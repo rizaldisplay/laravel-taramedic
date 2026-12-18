@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  * Pesanan Pembelian (PO). Alur status:
  *   draft --ajukan--> diajukan --(Pusat Persetujuan, jenis purchase_order)--> disetujui | ditolak
  *   diajukan --tarik / dikembalikan--> draft
- *   disetujui --(modul Penerimaan, belum ada)--> diterima_sebagian | diterima_penuh
+ *   disetujui | diterima_sebagian --(posting Penerimaan Barang, PenerimaanBarangService)--> diterima_sebagian | diterima_penuh
  *   disetujui | diterima_sebagian --tutup (wajib alasan)--> ditutup
  * PO bisa dibuat dari Permintaan Pengadaan yang disetujui: permintaan menjadi dikonversi_po, dan kembali
  * disetujui bila draf PO dihapus atau PO ditolak. Nilai uang dihitung server dalam sen (tanpa float).
@@ -50,7 +50,7 @@ final class PesananPembelianService
     {
         return PurchaseOrder::query()
             ->with(['items.product:id,kode_lokal,name', 'logs.user:id,name', 'supplier:id,kode,nama,tempo_hari', 'pembuat:id,name',
-                'approval:id,nomor,status,tahap_aktif', 'permintaan:id,nomor'])
+                'approval:id,nomor,status,tahap_aktif', 'permintaan:id,nomor', 'penerimaanDiposting.items.product:id,name'])
             ->when($f['nomor'], fn ($q, $n) => $q->where('nomor', $n))
             ->when($f['status'], fn ($q, $s) => $q->where('status', $s))
             ->when($f['pemasokId'], fn ($q, $id) => $q->where('supplier_id', $id))

@@ -110,7 +110,7 @@ class PatientController extends Controller
 
         AuditLogService::record($request->user()?->id, 'patient.satusehat.view', 'Pratinjau SATUSEHAT pasien dibuka', $request, [
             'patient_id' => $patient->id,
-        ]);
+        ], $patient);
 
         return response()->json([
             'status' => $mapper->status($patient),

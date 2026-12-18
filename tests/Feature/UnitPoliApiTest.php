@@ -65,7 +65,7 @@ it('membuat, mengubah, menonaktifkan unit dan mencatat audit', function () {
     $dokter->update(['is_active' => false]);
     $this->withToken($token)->putJson("/api/unit-poli/{$id}/status", ['status' => 'Nonaktif'])->assertOk()->assertJsonPath('status', 'Nonaktif');
 
-    expect(AuditLog::where('action', 'like', 'unit_poli.%')->pluck('action')->all())
+    expect(AuditLog::where('action', 'like', 'unit_poli.%')->orderBy('id')->pluck('action')->all())
         ->toBe(['unit_poli.create', 'unit_poli.update', 'unit_poli.deactivate']);
 });
 

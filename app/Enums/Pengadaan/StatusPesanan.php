@@ -13,8 +13,8 @@ enum StatusPesanan: string
     case Diajukan = 'diajukan';
     case Disetujui = 'disetujui';
     case Ditolak = 'ditolak';
-    case DiterimaSebagian = 'diterima_sebagian';   // diisi modul Penerimaan (belum ada)
-    case DiterimaPenuh = 'diterima_penuh';         // diisi modul Penerimaan (belum ada)
+    case DiterimaSebagian = 'diterima_sebagian';   // diisi PenerimaanBarangService saat posting
+    case DiterimaPenuh = 'diterima_penuh';         // diisi PenerimaanBarangService saat posting
     case Ditutup = 'ditutup';
 
     public function label(): string
@@ -37,6 +37,12 @@ enum StatusPesanan: string
     }
 
     public function bisaDitutup(): bool
+    {
+        return in_array($this, [self::Disetujui, self::DiterimaSebagian], true);
+    }
+
+    /** PO yang barangnya masih bisa diterima lewat modul Penerimaan Barang. */
+    public function bisaDiterima(): bool
     {
         return in_array($this, [self::Disetujui, self::DiterimaSebagian], true);
     }

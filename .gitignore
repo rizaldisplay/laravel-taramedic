@@ -6,7 +6,6 @@
 .phpactor.json
 .phpunit.result.cache
 /.agents
-/AGENTS.md
 /.codex
 /.cursor/
 /.playwright-cli

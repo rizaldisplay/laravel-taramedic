@@ -26,11 +26,16 @@ final class UpdatePatient
             $patient->nik_verified_at = null;
         }
 
+        $sebelum = $patient->getRawOriginal();
         $patient->save();
 
-        $changed = array_values(array_diff(array_keys($patient->getChanges()), ['updated_at']));
+        $changed = array_values(array_diff(array_keys($patient->getChanges()), ['updated_at', 'updated_by']));
         if ($changed !== []) {
-            PatientUpdated::dispatch($patient, $changed, $updatedBy);
+            $perubahan = [];
+            foreach ($changed as $kolom) {
+                $perubahan[$kolom] = ['sebelum' => $sebelum[$kolom] ?? null, 'sesudah' => $patient->getRawOriginal($kolom)];
+            }
+            PatientUpdated::dispatch($patient, $changed, $updatedBy, $perubahan);
         }
 
         return $patient;

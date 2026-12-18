@@ -3,18 +3,21 @@
 namespace App\Listeners;
 
 use App\Events\PatientUpdated;
-use Illuminate\Support\Facades\Log;
+use App\Services\AuditLogService;
+use App\Support\AuditMask;
 
 class LogPatientUpdate
 {
-    /** Jejak audit: hanya NAMA kolom yang berubah, tidak mencatat nilai data pribadi. */
+    /** Jejak audit: kolom yang berubah + nilai sebelum/sesudah (nomor identitas & HP disamarkan). */
     public function handle(PatientUpdated $event): void
     {
-        Log::info('Data pasien diubah', [
-            'patient_id' => $event->patient->id,
-            'nomor_rm' => $event->patient->nomor_rm,
+        $patient = $event->patient;
+
+        AuditLogService::record($event->updatedBy, 'patient.update', 'Data pasien diubah: '.$patient->nomor_rm, null, [
+            'patient_id' => $patient->id,
+            'nomor_rm' => $patient->nomor_rm,
             'changed_fields' => $event->changedFields,
-            'updated_by' => $event->updatedBy,
-        ]);
+            'perubahan' => AuditMask::perubahan($event->perubahan),
+        ], $patient);
     }
 }

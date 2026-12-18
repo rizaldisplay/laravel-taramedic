@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Pengadaan\StatusPenerimaan;
 use App\Enums\Pengadaan\StatusPesanan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,13 @@ class PurchaseOrder extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(PurchaseOrderLog::class)->orderBy('id');
+    }
+
+    /** Penerimaan barang yang sudah diposting (Riwayat Penerimaan PO). */
+    public function penerimaanDiposting(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class)->where('status', StatusPenerimaan::Diposting->value)
+            ->orderBy('diposting_at')->orderBy('id');
     }
 
     public function supplier(): BelongsTo

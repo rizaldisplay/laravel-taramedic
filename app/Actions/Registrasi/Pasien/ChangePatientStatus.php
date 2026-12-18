@@ -50,7 +50,7 @@ final class ChangePatientStatus
             $aktif ? 'Pasien diaktifkan kembali' : 'Pasien dinonaktifkan', null, [
                 'patient_id' => $patient->id,
                 'alasan' => $alasan?->value,
-            ]);
+            ], $patient);
 
         return $patient->refresh();
     }

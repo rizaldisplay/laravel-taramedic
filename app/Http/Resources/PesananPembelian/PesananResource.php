@@ -3,6 +3,8 @@
 namespace App\Http\Resources\PesananPembelian;
 
 use App\Enums\Pengadaan\StatusPesanan;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptItem;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderLog;
@@ -18,7 +20,8 @@ class PesananResource extends JsonResource
     public function toArray(Request $request): array
     {
         $this->resource->loadMissing(['items.product:id,kode_lokal,name,satuan_dasar', 'items.product.packagings', 'logs.user:id,name',
-            'supplier:id,kode,nama,tempo_hari', 'pembuat:id,name', 'approval:id,nomor,status,tahap_aktif', 'permintaan:id,nomor']);
+            'supplier:id,kode,nama,tempo_hari', 'pembuat:id,name', 'approval:id,nomor,status,tahap_aktif', 'permintaan:id,nomor',
+            'penerimaanDiposting.items.product:id,name']);
         $user = $request->user();
         $milik = $user?->can('manage', $this->resource) ?? false;
         $draf = $this->status === StatusPesanan::Draft;
@@ -50,8 +53,14 @@ class PesananResource extends JsonResource
                 'dipesan' => $i->jumlah_dipesan,
                 'diterima' => $i->jumlah_diterima,
             ])->values(),
-            // Diisi modul Penerimaan barang (belum ada).
-            'riwayatPenerimaan' => [],
+            // Penerimaan barang yang sudah diposting, terlama lebih dulu.
+            'riwayatPenerimaan' => $this->penerimaanDiposting->map(fn (GoodsReceipt $gr) => [
+                'id' => (string) $gr->id,
+                'nomorGr' => $gr->nomor,
+                'statusLabel' => $gr->status->label(),
+                'waktu' => $gr->diposting_at?->toIso8601String(),
+                'ringkasan' => mb_substr($gr->items->map(fn (GoodsReceiptItem $i) => ($i->product?->name ?? 'Produk')." {$i->jumlah} {$i->satuan} (batch {$i->nomor_batch})")->implode(', '), 0, 500),
+            ])->values(),
             'riwayat' => $this->logs->sortByDesc('id')->map(fn (PurchaseOrderLog $l) => [
                 'id' => (string) $l->id,
                 'tipe' => $l->aksi->value,
@@ -78,6 +87,8 @@ class PesananResource extends JsonResource
             'bisaHapus' => $milik && $draf,
             'bisaTarik' => $milik && $this->status === StatusPesanan::Diajukan,
             'bisaTutup' => ($user?->can('close', $this->resource) ?? false) && $this->status->bisaDitutup(),
+            // Tombol "Catat penerimaan" (membuka /penerimaan?po=ID).
+            'bisaTerima' => ($user?->can('create', GoodsReceipt::class) ?? false) && $this->status->bisaDiterima(),
         ];
     }
 }

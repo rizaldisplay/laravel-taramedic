@@ -2,21 +2,21 @@
 
 namespace App\Services;
 
-use App\Actions\Registrasi\Pasien\CheckNik;
+use App\Actions\Registrasi\Pasien\CheckNIK;
 use App\Actions\Registrasi\Pasien\CreatePatient;
 use App\Actions\Registrasi\Pasien\SearchPatients;
 use App\Actions\Registrasi\Pasien\UpdatePatient;
 use App\DTOs\Registrasi\PatientData;
 use App\Exceptions\PatientAlreadyExistsException;
 use App\Models\Patient;
+use App\Services\AuditLogService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\Log;
 
 final class PatientService
 {
     public function __construct(
-        private readonly CheckNik $checkNik,
+        private readonly CheckNIK $checkNik,
         private readonly CreatePatient $createPatient,
         private readonly UpdatePatient $updatePatient,
         private readonly SearchPatients $searchPatients,
@@ -51,10 +51,10 @@ final class PatientService
     /** Data lengkap tanpa penyamaran. Pembukaannya dicatat sebagai jejak audit. */
     public function detail(Patient $patient, ?int $viewedBy): Patient
     {
-        Log::info('Data lengkap pasien dibuka', [
+        AuditLogService::record($viewedBy, 'patient.view', 'Data lengkap pasien dibuka: '.$patient->nomor_rm, null, [
             'patient_id' => $patient->id,
-            'viewed_by' => $viewedBy,
-        ]);
+            'nomor_rm' => $patient->nomor_rm,
+        ], $patient);
 
         return $patient->loadMissing('creator');
     }

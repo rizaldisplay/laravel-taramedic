@@ -3,18 +3,22 @@
 namespace App\Listeners;
 
 use App\Events\VisitRegistered;
-use Illuminate\Support\Facades\Log;
+use App\Services\AuditLogService;
 
 class LogVisitRegistration
 {
     public function handle(VisitRegistered $event): void
     {
-        Log::info('Kunjungan didaftarkan', [
-            'visit_id' => $event->visit->id,
-            'nomor_kunjungan' => $event->visit->nomor_kunjungan,
-            'patient_id' => $event->visit->patient_id,
-            'ticket_id' => $event->visit->ticket_id,
-            'registered_by' => $event->registeredBy,
-        ]);
+        $visit = $event->visit;
+
+        AuditLogService::record($event->registeredBy, 'visit.create', 'Kunjungan didaftarkan: '.$visit->nomor_kunjungan, null, [
+            'visit_id' => $visit->id,
+            'nomor_kunjungan' => $visit->nomor_kunjungan,
+            'patient_id' => $visit->patient_id,
+            'poli_id' => $visit->poli_id,
+            'doctor_id' => $visit->doctor_id,
+            'penjamin' => $visit->getRawOriginal('penjamin'),
+            'ticket_id' => $visit->ticket_id,
+        ], $visit);
     }
 }

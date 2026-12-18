@@ -6,7 +6,6 @@ use App\Actions\Masterdata\TarifObat\EnsureNoTarifOverlapAction;
 use App\Actions\Masterdata\TarifObat\RecordTarifHistoryAction;
 use App\Enums\Farmasi\StatusTarifFarmasi;
 use App\Enums\Patient\Penjamin;
-use App\Events\TarifObatChanged;
 use App\Exceptions\TarifObatConflictException;
 use App\Http\Resources\Farmasi\TarifFarmasiResource;
 use App\Models\DrugPrice;
@@ -184,8 +183,8 @@ final class TarifFarmasiService
 
     private function setelahSimpan(DrugPrice $tarif, string $aksi, ?int $userId): void
     {
-        TarifObatChanged::dispatch($tarif, $aksi, $userId);
+        // Tidak memicu TarifObatChanged: listener-nya (endpoint lama) juga menulis audit, jadi tercatat dua kali.
         AuditLogService::record($userId, 'farmasi.tarif.'.$aksi, 'Tarif obat '.$aksi, null,
-            ['id' => $tarif->id, 'produkId' => (int) $tarif->drug_product_id, 'penjamin' => $tarif->penjamin->value]);
+            ['id' => $tarif->id, 'produkId' => (int) $tarif->drug_product_id, 'penjamin' => $tarif->penjamin->value], $tarif);
     }
 }

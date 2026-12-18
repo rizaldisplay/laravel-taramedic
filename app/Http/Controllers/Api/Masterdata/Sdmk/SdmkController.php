@@ -19,7 +19,7 @@ use App\Support\SdmkMask;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
+use App\Services\AuditLogService;
 
 class SdmkController extends Controller
 {
@@ -79,7 +79,8 @@ class SdmkController extends Controller
         Gate::authorize('view', $sdmk);
 
         // Jejak akses data pribadi lengkap; tanpa NIK di log.
-        Log::info('Data lengkap SDMK dibuka', ['health_worker_id' => $sdmk->id, 'viewed_by' => $request->user()?->id]);
+        AuditLogService::record($request->user()?->id, 'sdmk.view', 'Data lengkap SDMK dibuka', $request,
+            ['health_worker_id' => $sdmk->id], $sdmk);
 
         return new SdmkDetailResource($this->sdmk->detail($sdmk));
     }

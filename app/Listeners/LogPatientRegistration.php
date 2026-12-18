@@ -3,18 +3,19 @@
 namespace App\Listeners;
 
 use App\Events\PatientRegistered;
-use Illuminate\Support\Facades\Log;
+use App\Services\AuditLogService;
 
 class LogPatientRegistration
 {
-    /** Jejak audit. Sengaja tidak mencatat NIK atau data pribadi lain. */
+    /** Jejak audit di tabel audit_logs. Sengaja tidak mencatat NIK atau data pribadi lain. */
     public function handle(PatientRegistered $event): void
     {
-        Log::info('Pasien baru didaftarkan', [
-            'patient_id' => $event->patient->id,
-            'nomor_rm' => $event->patient->nomor_rm,
+        $patient = $event->patient;
+
+        AuditLogService::record($event->registeredBy, 'patient.create', 'Pasien baru didaftarkan: '.$patient->nomor_rm, null, [
+            'patient_id' => $patient->id,
+            'nomor_rm' => $patient->nomor_rm,
             'ticket_id' => $event->ticketId,
-            'registered_by' => $event->registeredBy,
-        ]);
+        ], $patient);
     }
 }
